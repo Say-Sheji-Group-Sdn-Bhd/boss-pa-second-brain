@@ -129,7 +129,7 @@ EXIT_OK, EXIT_MISMATCH, EXIT_USAGE, EXIT_LARK, EXIT_SCHEMA, EXIT_FOLDER = 0, 1, 
 EXIT_COMPUTER = 6
 
 # The company computer's kit puts the line that reruns the backup the way the computer runs it
-# (`sudo .../bcos-fixed restart 'Backup'`) into the backup's plist under this name. Every Next line that
+# (`sudo .../ssos-fixed restart 'Backup'`) into the backup's plist under this name. Every Next line that
 # tells a person to run the backup again uses it when it is set; unset, the line is as before.
 RERUN_ENV = "MSB_BACKUP_RERUN"
 
@@ -389,7 +389,7 @@ def lark_bin_stop(cfg, path, why, run=True):
         # The app's own identity flags, so following this line on the company computer never writes a
         # person's login config over the app's.
         ident = ["--app-id", shlex.quote(cfg["app_id"])]
-        if cfg.get("keychain_service") and cfg["keychain_service"] != "boss-pa-company-os":
+        if cfg.get("keychain_service") and cfg["keychain_service"] != "saysheji-os":
             ident += ["--keychain-service", shlex.quote(cfg["keychain_service"])]
         ident += ["--keychain-account", shlex.quote(cfg["keychain_account"]),
                   "--security-bin", shlex.quote(cfg["security_bin"])]
@@ -501,7 +501,7 @@ def is_app(cfg):
 def app_key_next(cfg):
     s, a = cfg.get("keychain_service"), cfg.get("keychain_account")
     return ("the owner types the backup app's current App Secret again: `security add-generic-password -U -s %s "
-            "-a %s -w` (on the company computer: `sudo bcos-fixed install-key --service %s --account %s`), then "
+            "-a %s -w` (on the company computer: `sudo ssos-fixed install-key --service %s --account %s`), then "
             "%s" % (s, a, s, a, rerun_words()))
 
 
@@ -1114,7 +1114,7 @@ def verb_configure(args):
             raise Stop(EXIT_USAGE, "the backup app needs --keychain-account, the key item its Secret is in.",
                        "run configure again with --keychain-account <account>.")
         cfg.update(identity="app", profile=None, app_id=args.app_id,
-                   keychain_service=args.keychain_service or "boss-pa-company-os",
+                   keychain_service=args.keychain_service or "saysheji-os",
                    keychain_account=args.keychain_account,
                    security_bin=os.path.abspath(args.security_bin) if args.security_bin else "/usr/bin/security")
         if args.token_url:
@@ -2564,7 +2564,7 @@ def main(argv=None):
     p.add_argument("--profile")
     p.add_argument("--lark-bin")
     p.add_argument("--app-id", help="the company computer: run as this app (cli_...), not a person's login")
-    p.add_argument("--keychain-service", help="with --app-id: the key item's service (default boss-pa-company-os)")
+    p.add_argument("--keychain-service", help="with --app-id: the key item's service (default saysheji-os)")
     p.add_argument("--keychain-account", help="with --app-id: the key item's account")
     p.add_argument("--security-bin", help="with --app-id: the program that reads the key (default /usr/bin/security)")
     p.add_argument("--token-url", help=argparse.SUPPRESS)

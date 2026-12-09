@@ -6,7 +6,7 @@ Nothing here deletes a record a Watcher wrote: those rows are the company's, in 
 
 ## A. One Channel stops being watched
 
-1. **The company side first.** Load `boss-pa-company-os` and follow its `references/remove-a-watcher.md`: it unticks the group (or stops polling the Intake Table), says what happens to the cards still open, and hands back here.
+1. **The company side first.** Load `saysheji-os` and follow its `references/remove-a-watcher.md`: it unticks the group (or stops polling the Intake Table), says what happens to the cards still open, and hands back here.
 2. **The row:** `python3 <registry> --profile <p> remove-machine --state <state> --name "<Name>"`. It writes `Removed on` and nothing else; the row stays.
 3. **Reprint the Machinery Roster** (`built-state`, then `roster.py --built-state`, as in [add-a-watcher.md](add-a-watcher.md) section 5). If an SOP still asks for this Watcher, the roster shows it as not built: with the owner's yes, rewrite that SOP's Before step back to how the work is now done by hand, move `last_verified` to today, and render its map again (`sopflow.py render <sop> <its folder>/flow.html`); nobody edits the map by hand.
 
@@ -15,7 +15,7 @@ Nothing here deletes a record a Watcher wrote: those rows are the company's, in 
 Do A for each Channel. The company side's last removal also stops the program and moves its plist out of `~/Library/LaunchAgents`. Then:
 
 1. **Take its two Bases away.** In Lark, remove the Watcher's app from the registry Base and from the Intake Base. It never had the Data Hub; check that it still has not.
-2. **The app itself:** in the developer console the owner disables the app (or deletes it). Its Keychain item stays until he removes it himself in Keychain Access (`boss-pa-company-os` / `watcher-<slug>`); never remove it for him.
+2. **The app itself:** in the developer console the owner disables the app (or deletes it). Its Keychain item stays until he removes it himself in Keychain Access (`saysheji-os` / `watcher-<slug>`); never remove it for him.
 3. **The Intake Base stays** while any Lark Form still feeds it. It is never the source of truth, so a form nobody answers any more can simply be closed.
 4. **The machine-installs register:** mark the install removed, with the date.
 
@@ -23,7 +23,7 @@ Do A for each Channel. The company side's last removal also stops the program an
 
 The same day, in this order:
 
-1. **The company side deletes that person's login** from the Watcher's own folder: `boss-pa-company-os`'s `references/remove-a-watcher.md`, section on a Confirmer.
+1. **The company side deletes that person's login** from the Watcher's own folder: `saysheji-os`'s `references/remove-a-watcher.md`, section on a Confirmer.
 2. **The owner resets the App Secret** in the developer console, then types the new one into the Keychain in his own Terminal, as in [add-a-watcher.md](add-a-watcher.md) section 3 step 7 (`security add-generic-password -U ... -w`). ⛔ Never in this chat, never run for him.
 3. **Availability:** remove the person from the app's availability range. If the console then shows a version to publish, create it and publish it (on Lark the company's admin approves it); if the change already shows as on, there is nothing to publish or wait for.
 4. **Their edit on the tables:** take it away in the Data Hub if they leave the company.

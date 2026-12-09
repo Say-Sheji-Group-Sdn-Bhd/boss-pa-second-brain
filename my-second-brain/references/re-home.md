@@ -1,6 +1,6 @@
 # Re-home: taking over a leaver's pages
 
-Read this whole file before the first step. Someone who owned a brain has left. On the day it was known, the Chief froze their wiki subtree and the company computer exported it (`boss-pa-company-os`'s `references/someone-leaves.md`, parts 1 and 2). This file is what comes after: the Chief names who takes the pages over, and that person's Session routes them, one page at a time, each with its own Requests row.
+Read this whole file before the first step. Someone who owned a brain has left. On the day it was known, the Chief froze their wiki subtree and the company computer exported it (`saysheji-os`'s `references/someone-leaves.md`, parts 1 and 2). This file is what comes after: the Chief names who takes the pages over, and that person's Session routes them, one page at a time, each with its own Requests row.
 
 Two Sessions use it: **the Chief's** (parts A, C, D) and **the successor's** (part B). An urgent page during the caretaker period uses part E.
 
@@ -118,7 +118,7 @@ The pages stay frozen until a successor is named, except one that is wrong in a 
 
 ## What this file reads from the export
 
-`manifest.json` (`export_version` 1, written by `boss-pa-company-os`'s `handover.py export`): `brain`, `subtree_root`, and in `nodes`, per node: `token`, `kind`, `title`, `url`, `parent`. Rows are raised for the kinds `page`, `other` and `unread`.
+`manifest.json` (`export_version` 1, written by `saysheji-os`'s `handover.py export`): `brain`, `subtree_root`, and in `nodes`, per node: `token`, `kind`, `title`, `url`, `parent`. Rows are raised for the kinds `page`, `other` and `unread`.
 
 ## Known limitations
 

@@ -1244,7 +1244,7 @@ def verb_schema_version(lark, schema, args):
               "from their Session. Do not start any machine until then." % (registry, mine))
     else:
         print("REFUSED: the registry is at schema %s, this code only knows %s. Update this "
-              "side: install the matching boss-pa-company-os (or my-second-brain) "
+              "side: install the matching saysheji-os (or my-second-brain) "
               "release on this computer." % (registry, mine))
     return 4
 
@@ -2311,7 +2311,7 @@ def _machine_rows(lark, state, name):
 
 def pipe_keychain_item(schema, name, source=False):
     """(service, account) of a Pipe's App Secret, from the schema's
-    pipe_keychain block. boss-pa-company-os pipe.py reads its key from
+    pipe_keychain block. saysheji-os pipe.py reads its key from
     the same block, so the row and the Pipe name one Keychain item."""
     rule = schema["pipe_keychain"]
     return rule["service"], (rule["source_account"] if source else rule["account"]).format(
@@ -2333,7 +2333,7 @@ def pipe_slug(schema, name, empty=None):
 
 def remote_port_keychain_item(schema, name):
     """(service, account) of a Remote Port app's App Secret, from the schema's
-    remote_port_keychain block. boss-pa-company-os reads the key
+    remote_port_keychain block. saysheji-os reads the key
     from the same block, so the row and the daemon name one Keychain item."""
     rule = schema["remote_port_keychain"]
     return rule["service"], rule["account"].format(slug=pipe_slug(schema, name, rule["slug_empty"]))
@@ -2347,7 +2347,7 @@ def watcher_keychain_item(schema, machine):
     """(service, account) of the Watcher app's App Secret on one computer, from
     the schema's watcher_keychain block: one Watcher app per
     computer, so the slug is made from the Machine, not from the Watcher's
-    Name. boss-pa-company-os's Watcher reads its key from the same block."""
+    Name. saysheji-os's Watcher reads its key from the same block."""
     rule = schema["watcher_keychain"]
     return rule["service"], rule["account"].format(slug=pipe_slug(schema, machine, rule["slug_empty"]))
 
@@ -2365,7 +2365,7 @@ COMPANY_KEYCHAINS = {"Gate bot": "gate_bot_keychain", "Support bot": "support_bo
 
 def company_keychain_item(schema, kind, name):
     """(service, account) of a Gate bot's, the Support bot's or the Auditor's
-    App Secret. boss-pa-company-os reads the key from the same block."""
+    App Secret. saysheji-os reads the key from the same block."""
     rule = schema[COMPANY_KEYCHAINS[kind]]
     return rule["service"], rule["account"].format(slug=pipe_slug(schema, name, rule["slug_empty"]))
 
@@ -3190,7 +3190,7 @@ def verb_stamp_mirror(lark, schema, args):
 
 def mirror_stamp_problems(spec, live, only_present=False):
     """Names, types and select options of the four receipt columns against
-    the live columns ({name: field}). Shared with boss-pa-company-os's
+    the live columns ({name: field}). Shared with saysheji-os's
     Pipe through the schema file, never through this function."""
     problems = []
     for f in spec:

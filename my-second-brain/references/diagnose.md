@@ -26,7 +26,7 @@ Leave out what the vault and setup write on purpose (generated skills live in th
 | the schema's `line_grammar`, the Table Registry's Approval, the Machine Registry's Actions, `read_actions` | **Only after a press**: a machine writes only what its Actions name, an approval-covered write waits for the Approver's card | `registry.py check` (every Actions and Approval line must read) |
 | the schema's `*_scopes` blocks, `logins`, `scope_check` | **Each app's permission list** | `registry.py scopes --for <app> --check-app` for each app this login owns; the backup's own scope check (`backup.py status`, `Scopes:`) |
 | the schema's `*_keychain` blocks | **Keys only for the bot user**: each key in the bot user's own Keychain item, never a person's | the Super Admin's `./maint status` |
-| anything in `boss-pa-company-os` (the company's fork), its fixed scripts, the maintenance account | **The fixed scripts and the account split** | the Super Admin's `./maint status` |
+| anything in `saysheji-os` (the company's fork), its fixed scripts, the maintenance account | **The fixed scripts and the account split** | the Super Admin's `./maint status` |
 | `scripts/backup/` | The backup reads only and keeps two copies that read back | `backup.py verify`, `backup.py status` |
 | `scripts/wiki-sync/` | Every wiki page closed to link sharing, owned by the Chief | `wikisync.py verify` |
 | `templates/`, the vault's `CLAUDE.md` or command base | Money, outward actions and writes to other systems wait for a yes | read the vault's `CLAUDE.md` "Three kinds of action wait for a yes" section back with the owner |

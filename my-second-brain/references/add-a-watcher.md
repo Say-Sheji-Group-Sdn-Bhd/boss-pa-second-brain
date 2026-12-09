@@ -1,6 +1,6 @@
 # Add a Watcher: the Chief's half
 
-A Watcher listens to one Channel (a WhatsApp group, or a Lark Form's Intake Table), drafts the records people used to retype, and sends a Confirmation Card in Lark; nothing is written into the Data Hub until someone who can already add that row presses it, and then it is written in that person's name. Two skills install it: this file does the Chief's half (the checks, what to settle with the owner, the registry rows, the stamps, the app in the developer console, the sharing), then `boss-pa-company-os` installs the program that listens and hands back here. Read this whole file before the first command. Removing one is [remove-a-watcher.md](remove-a-watcher.md).
+A Watcher listens to one Channel (a WhatsApp group, or a Lark Form's Intake Table), drafts the records people used to retype, and sends a Confirmation Card in Lark; nothing is written into the Data Hub until someone who can already add that row presses it, and then it is written in that person's name. Two skills install it: this file does the Chief's half (the checks, what to settle with the owner, the registry rows, the stamps, the app in the developer console, the sharing), then `saysheji-os` installs the program that listens and hands back here. Read this whole file before the first command. Removing one is [remove-a-watcher.md](remove-a-watcher.md).
 
 Below, `<registry>` is `scripts/registry/registry.py`, `<p>` the lark-cli profile of the company (`lark_profile:` in `99_Meta/bootstrap-progress.md`), and `<state>` the registry state file (`registry_state:` there).
 
@@ -8,10 +8,10 @@ Below, `<registry>` is `scripts/registry/registry.py`, `<p>` the lark-cli profil
 
 ## 1. Six checks, in order; stop at the first that fails
 
-1. **The company side is installed.** `~/.claude/skills/boss-pa-company-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
+1. **The company side is installed.** `~/.claude/skills/saysheji-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
 
    ```bash
-   npx skills add -g Say-Sheji-Group-Sdn-Bhd/boss-pa-company-os -a claude-code codex -y
+   npx skills add -g Say-Sheji-Group-Sdn-Bhd/saysheji-os -a claude-code codex -y
    ```
 
 2. **The registry is connected here.** `python3 <registry> --profile <p> schema-version --state <state>` exits 0. Exit 4 names which side to update; a missing state file means this computer is not the one the registry was built on: stop and say so. On a synced vault (`vault_home: synced` in `bootstrap-progress.md`) the Watcher is installed on the desktop, the vault's home: when this Mac has a battery (`pmset -g batt` lists an `InternalBattery`), say so in one line and stop ([second-computer.md](second-computer.md)).
@@ -64,11 +64,11 @@ Then say the costs, once, before anything is created, as the card's `How it conn
        --backup-confirmer <open_id> --overdue-hours 24 --app-id cli_...
    ```
 
-   Leave out `--backup-confirmer` for a company of one; the command then says the card goes to the owner alone. There is no `--key-location` for a Watcher: the script writes it from the registry schema's Keychain rule (`watcher_keychain`), made from the computer's name because one app serves the whole computer, and prints it (`<computer>, login Keychain item boss-pa-company-os / watcher-<slug>`). It refuses, writing nothing: no `--confirmer`; a Backup confirmer who is the Confirmer; an Actions line that is not `creates`; a table that is not a stamped Source table (it names `stamp-watcher-table`); no Actions; a typed `--key-location`; Overdue hours below 1. The row carries the App ID (`--app-id`) so that removing this machine later can take its app off every Base and wiki folder by reading the row (`org.py unshare-app`); it is an ID, never a Secret, which the command refuses.
+   Leave out `--backup-confirmer` for a company of one; the command then says the card goes to the owner alone. There is no `--key-location` for a Watcher: the script writes it from the registry schema's Keychain rule (`watcher_keychain`), made from the computer's name because one app serves the whole computer, and prints it (`<computer>, login Keychain item saysheji-os / watcher-<slug>`). It refuses, writing nothing: no `--confirmer`; a Backup confirmer who is the Confirmer; an Actions line that is not `creates`; a table that is not a stamped Source table (it names `stamp-watcher-table`); no Actions; a typed `--key-location`; Overdue hours below 1. The row carries the App ID (`--app-id`) so that removing this machine later can take its app off every Base and wiki folder by reading the row (`org.py unshare-app`); it is an ID, never a Secret, which the command refuses.
 7. **The App Secret goes into the Keychain, typed by the owner, and only here.** He copies the Secret from the developer console and runs this in his own Terminal, with the account the previous command printed; it asks for the Secret twice and shows nothing:
 
    ```bash
-   security add-generic-password -U -s boss-pa-company-os -a watcher-<slug> -w
+   security add-generic-password -U -s saysheji-os -a watcher-<slug> -w
    ```
 
    ⛔ Never ask for the Secret in this chat, never run this command for him, and never read the item back. The program reads it from the Keychain and hands it straight to lark-cli each time it adds a Confirmer; no model ever sees it.
@@ -80,11 +80,11 @@ Each command ends with its read-back. Anything but exit 0 stops here: do what it
 
 ## 4. Hand over, then come back
 
-Load `boss-pa-company-os` and follow its `references/add-a-watcher.md` from its first line, with: the Name, the App ID, the Channel, each table's name and Table ID, the natural key for each, the example messages, the Confirmer and Backup confirmer, Overdue hours, how often, the vault's absolute path, `<state>`, `<p>` and the computer's name. It ticks the group, sets the macOS permission, has **each Confirmer scan a QR once on this computer's screen** (they press agree on their own phone; Lark lets no admin press it for them; their login covers the five Base permissions only, lives in the Watcher's own folder, is renewed every day, and is deleted the day they leave), sets the schedule and the daily backup, says the limits to him, and ends by sending you back here.
+Load `saysheji-os` and follow its `references/add-a-watcher.md` from its first line, with: the Name, the App ID, the Channel, each table's name and Table ID, the natural key for each, the example messages, the Confirmer and Backup confirmer, Overdue hours, how often, the vault's absolute path, `<state>`, `<p>` and the computer's name. It ticks the group, sets the macOS permission, has **each Confirmer scan a QR once on this computer's screen** (they press agree on their own phone; Lark lets no admin press it for them; their login covers the five Base permissions only, lives in the Watcher's own folder, is renewed every day, and is deleted the day they leave), sets the schedule and the daily backup, says the limits to him, and ends by sending you back here.
 
 ## 5. After the first card is pressed and its row read back
 
 1. `python3 <registry> --profile <p> built-state --state <state> --out <built-state.json beside the state file>`, then reprint the Machinery Roster: `python3 scripts/machinery-roster/roster.py --vault <vault> --built-state <built-state.json>`. The Watcher now shows as built.
 2. **The SOP's Before catches up.** With the owner's yes, rewrite each Before step this Watcher serves to read exactly as its After step, words and R, and move the SOP's `last_verified` to today. The Machine Registry's `Installed` is already dated by `register-machine`.
 3. **The daily backup.** If this computer has none yet, `scripts/backup/README.md` says how (`backup.py prepare-schedule`).
-4. **Record the install** in the machine-installs register the vault keeps: the Name, the computer, the plist's label (`com.boss-pa-company-os.watcher`), its home folder, the cells the company side printed, and how to stop it (move its plist out of `~/Library/LaunchAgents`).
+4. **Record the install** in the machine-installs register the vault keeps: the Name, the computer, the plist's label (`com.saysheji-os.watcher`), its home folder, the cells the company side printed, and how to stop it (move its plist out of `~/Library/LaunchAgents`).

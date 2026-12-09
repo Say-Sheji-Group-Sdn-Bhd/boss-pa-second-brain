@@ -276,7 +276,7 @@ Applies when the engine is Option A run as `claude -p` from your own runtime. Re
 9. **Sessions.** If you keep per-sender memory with `--resume`, store a session id only from a run whose result has `is_error: false`. When a stored session is gone, `--resume` prints `No conversation found with session ID` and returns an error with `num_turns` 0: retry that message once without `--resume`, drop the dead id, and never store it again. Otherwise that one sender is stuck on an error for every message until the file is cleared by hand. Give the owner a `/new` command that resets the thread.
 10. **Busy is not silent.** If a message arrives while a run is in progress, acknowledge it at once ("Got it, 1 task ahead of yours"). Bound the queue, and when a message is refused, say which limit it hit. Every limit (idle, cap, queue size, message length, send timeout, retries) is a named constant in one place.
 
-Reference for these rules, with a runnable probe for the files-only cage (`scripts/probe-claude.sh`), the proofs per cage (`docs/proof.md`), the full list of failures that only show up under a background service (`docs/gotchas.md`), and a reference run (`bridge/run-claude.mjs`): https://github.com/Say-Sheji-Group-Sdn-Bhd/boss-pa-chat-bridge. Read it for shape; build the stages in this runbook.
+Reference for these rules, with a runnable probe for the files-only cage (`scripts/probe-claude.sh`), the proofs per cage (`docs/proof.md`), the full list of failures that only show up under a background service (`docs/gotchas.md`), and a reference run (`bridge/run-claude.mjs`): https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os-chat-bridge. Read it for shape; build the stages in this runbook.
 
 ## Stage 7: Connect one bounded agent path
 

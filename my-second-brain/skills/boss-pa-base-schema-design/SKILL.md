@@ -15,7 +15,7 @@ description: >
   made by boss-pa-sop-builder and the Base for it is next (a
   second-brain setup's Station 6). NOT the build itself (a fresh
   session follows the Plan Sheet), NOT reports or dashboards from a filled
-  database (boss-pa-database-to-dashboard), NOT a second-brain vault
+  database (saysheji-os-database-to-dashboard), NOT a second-brain vault
   (my-second-brain).
 ---
 
@@ -81,5 +81,5 @@ Offer to save the blueprint and the Plan Sheet as markdown files where the user 
 
 - Not a builder. It designs; it does not create tables in this session. Building happens in a fresh session that follows the Plan Sheet with the Lark skills the user has installed, so the design conversation and the build never share one crowded session.
 - Not a connector. It records where each copy comes from, who owns it and how far it has been proven. It does not choose connector tools, promise that a given software can be connected, or build syncs.
-- Not a reporting skill. Turning a filled base into dashboards is boss-pa-database-to-dashboard.
+- Not a reporting skill. Turning a filled base into dashboards is saysheji-os-database-to-dashboard.
 - Not a vault or second-brain tool. It coexists with my-second-brain and touches nothing that skill governs.

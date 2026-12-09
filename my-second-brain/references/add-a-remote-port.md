@@ -1,6 +1,6 @@
 # Add a Remote Port: the Chief's half
 
-A Remote Port is the owner's own Claude Code Session, reached from their Lark private chat when they are away from the computer. It is not a Gate bot and not another person's permission: it is this Session with a Lark entry, so in an SOP it counts as `Session`. Two skills install it: this file does the Chief's half (the checks, the Machine Registry row, the app in the developer console), then `boss-pa-company-os` installs the program that listens and hands back here. Read this whole file before the first command.
+A Remote Port is the owner's own Claude Code Session, reached from their Lark private chat when they are away from the computer. It is not a Gate bot and not another person's permission: it is this Session with a Lark entry, so in an SOP it counts as `Session`. Two skills install it: this file does the Chief's half (the checks, the Machine Registry row, the app in the developer console), then `saysheji-os` installs the program that listens and hands back here. Read this whole file before the first command.
 
 Below, `<registry>` is `scripts/registry/registry.py`, `<p>` the lark-cli profile of the company (`lark_profile:` in `99_Meta/bootstrap-progress.md`), and `<state>` the registry state file (`registry_state:` there).
 
@@ -8,10 +8,10 @@ Below, `<registry>` is `scripts/registry/registry.py`, `<p>` the lark-cli profil
 
 ## 1. Five checks, in order; stop at the first that fails
 
-1. **The company side is installed.** `~/.claude/skills/boss-pa-company-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
+1. **The company side is installed.** `~/.claude/skills/saysheji-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
 
    ```bash
-   npx skills add -g Say-Sheji-Group-Sdn-Bhd/boss-pa-company-os -a claude-code codex -y
+   npx skills add -g Say-Sheji-Group-Sdn-Bhd/saysheji-os -a claude-code codex -y
    ```
 
 2. **The registry is connected here.** `python3 <registry> --profile <p> schema-version --state <state>` exits 0. Exit 4 names which side to update; a missing state file means this computer is not the one the registry was built on: stop and say so (on a synced vault, the registry was built on the desktop: go on there).
@@ -49,21 +49,21 @@ Then say this, before anything is created: "It answers while this computer is on
        --app-id cli_...
    ```
 
-   A Remote Port has no `--actions` (it is his own Session and its app is given no Base), no `--route`, and no `--key-location`: the script writes the Key location from the registry schema's Keychain rule (`remote_port_keychain`), the same rule the Remote Port reads its key by (`<computer>, login Keychain item boss-pa-company-os / remote-port-<slug>`). It refuses, writing nothing, any of those three, and a second Remote Port that is not removed and would share the same Keychain item. The row carries the App ID (`--app-id`) so that removing this machine later can take its app off every Base and wiki folder by reading the row (`org.py unshare-app`); it is an ID, never a Secret, which the command refuses.
+   A Remote Port has no `--actions` (it is his own Session and its app is given no Base), no `--route`, and no `--key-location`: the script writes the Key location from the registry schema's Keychain rule (`remote_port_keychain`), the same rule the Remote Port reads its key by (`<computer>, login Keychain item saysheji-os / remote-port-<slug>`). It refuses, writing nothing, any of those three, and a second Remote Port that is not removed and would share the same Keychain item. The row carries the App ID (`--app-id`) so that removing this machine later can take its app off every Base and wiki folder by reading the row (`org.py unshare-app`); it is an ID, never a Secret, which the command refuses.
 
 Each command ends with its read-back. Anything but exit 0 stops here: do what its `Next:` line says.
 
 ## 4. Hand over, then come back
 
-Load `boss-pa-company-os` and follow its `references/add-a-remote-port.md` from its first line, with the Name, the App ID, the vault's absolute path, `<state>`, `<p>` and the computer's name. It sets up the key, the pairing with his phone, the macOS permission, the schedule and the daily backup, says the limits to him, and ends by sending you back here.
+Load `saysheji-os` and follow its `references/add-a-remote-port.md` from its first line, with the Name, the App ID, the vault's absolute path, `<state>`, `<p>` and the computer's name. It sets up the key, the pairing with his phone, the macOS permission, the schedule and the daily backup, says the limits to him, and ends by sending you back here.
 
 ## 5. After the first reply from his phone
 
 1. `python3 <registry> --profile <p> built-state --state <state> --out <built-state.json beside the state file>`, then reprint the Machinery Roster: `python3 scripts/machinery-roster/roster.py --vault <vault> --built-state <built-state.json>`.
-2. **Record the install** in the machine-installs register the vault keeps: the Name, the computer, the plist's label (`com.boss-pa-company-os.remote-port.<slug>`), its home folder, lark-cli's working folder (`~/.boss-pa-rp/<8 hex>`, its event bus only), the eight cells the company side printed, and how to stop it (move its plist out of `~/Library/LaunchAgents`).
+2. **Record the install** in the machine-installs register the vault keeps: the Name, the computer, the plist's label (`com.saysheji-os.remote-port.<slug>`), its home folder, lark-cli's working folder (`~/.boss-pa-rp/<8 hex>`, its event bus only), the eight cells the company side printed, and how to stop it (move its plist out of `~/Library/LaunchAgents`).
 
 ## Removing a Remote Port
 
-`boss-pa-company-os`'s `references/remove-a-remote-port.md` holds the order. The Chief's part is one command; it writes `Removed on` and nothing else, and the row stays:
+`saysheji-os`'s `references/remove-a-remote-port.md` holds the order. The Chief's part is one command; it writes `Removed on` and nothing else, and the row stays:
 `python3 <registry> --profile <p> remove-machine --state <state> --name "<Name>"`
 Then reprint the Machinery Roster as in section 5.

@@ -14,7 +14,7 @@ What you get:
 - **A daily driver named after your business**: say "morning", log a decision, ask how you onboard a new hire, say "compile" at the end of the day.
 - **A memory that grows**: every AI conversation becomes searchable, and what a working session taught is written down when it closes. Nothing is kept until you approve the exact words.
 - **Machines on guard**: a read-only inspector that sweeps the vault, a safety lock that blocks the one delete you cannot undo, and a guard that refuses a note filed against the law.
-- **A road from one brain to a company system** (new in v5): your first SOP, your company's Lark, your Data Hub, and the bots in [boss-pa-company-os](https://github.com/Say-Sheji-Group-Sdn-Bhd/boss-pa-company-os).
+- **A road from one brain to a company system** (new in v5): your first SOP, your company's Lark, your Data Hub, and the bots in [saysheji-os](https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os).
 
 ## Install
 
@@ -150,7 +150,7 @@ After that:
 - **Diagnose and restore.** Say "diagnose" to check, read only, that the safety rules still hold. Say "restore" to get lost Lark data back, only on your yes.
 - **A wiki for your team.** `boss-pa-wiki-sync` publishes your SOPs, methodology, systems, company policies and your own brands' assets to your company's Lark wiki, one way, by audience.
 - **Going organization.** When the company grows past you, `references/go-organization.md` adds the company layer: requests and machine health, a Staff Roster, staff roles on the Data Hub, a knowledge map, and a join path for each Lead.
-- **Machines.** Guides to register a Pipe, a Watcher, a Remote Port and a Gate bot, each with its own Lark app and only the access it needs. They run on the company side: **[boss-pa-company-os](https://github.com/Say-Sheji-Group-Sdn-Bhd/boss-pa-company-os)**, installed when a machine guide first asks for it.
+- **Machines.** Guides to register a Pipe, a Watcher, a Remote Port and a Gate bot, each with its own Lark app and only the access it needs. They run on the company side: **[saysheji-os](https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os)**, installed when a machine guide first asks for it.
 
 In the company layer people are named by what they do: the **Chief** builds and owns the company's system, a **Lead** runs a part of it and has their own 2nd Brain, and **Staff** reach the company's records through its Lark bots and install nothing. A person's responsibility on a table is their **Duty**.
 
@@ -170,7 +170,7 @@ Setup installs these companion skills from this skill's payload, and `npx skills
 | `boss-pa-wiki-sync` | Gives your team a read-only wiki mirror of the parts of your brain written for them. Asleep until you say "connect my company wiki" |
 | `boss-pa-knowledge-map` | Lays out who in the company keeps which part of its shared knowledge |
 
-Published separately, and installed by Setup's Station 3 on its own: **`boss-pa-brand-strategy`** (fills the brand pillar stubs Setup leaves empty), `boss-pa-llm-council`, `boss-pa-meeting-scribe`, `boss-pa-evaluator-agent`, `boss-pa-grill-me`, the dashboard skill from `boss-pa-database-skills`, `boss-pa-meta-performance-skills`, `boss-pa-content-engine` (which works in Chinese) and `boss-pa-ask` (turns a rough question into a complete, sourced answer). Each also installs by hand with `npx skills add -g Say-Sheji-Group-Sdn-Bhd/<repo-name> -a claude-code codex -y` (the database one with `--skill boss-pa-database-to-dashboard` before `-a`, because its other skills already ride inside this one); on a 2nd Brain set up before they came with Station 3, say **"install more skills"**.
+Published separately, and installed by Setup's Station 3 on its own: **`saysheji-os-brand-strategy`** (fills the brand pillar stubs Setup leaves empty), `llm-council` (tenfoldmarc), `boss-pa-meeting-scribe`, `boss-pa-evaluator-agent`, `grill-me` (mattpocock), the dashboard skill from `saysheji-os-database-skills`, `saysheji-os-meta-performance-skills`, `saysheji-os-content-engine` (which works in Chinese) and `saysheji-os-ask` (turns a rough question into a complete, sourced answer). Each also installs by hand with `npx skills add -g Say-Sheji-Group-Sdn-Bhd/<repo-name> -a claude-code codex -y` (the database one with `--skill saysheji-os-database-to-dashboard` before `-a`, because its other skills already ride inside this one); on a 2nd Brain set up before they came with Station 3, say **"install more skills"**.
 
 ## Updating
 
@@ -196,7 +196,7 @@ An update cannot switch on what Setup offered after your vault was built. Ask fo
 | "upgrade my lessons" | Lessons that open with the moment they apply and say where each rule lives |
 | "upgrade my dispatch" | The row in your command base that gives a session you start from it its project first |
 
-If you run machines, update both repos together: `my-second-brain` first, then `boss-pa-company-os`.
+If you run machines, update both repos together: `my-second-brain` first, then `saysheji-os`.
 
 ## Requirements
 
@@ -226,6 +226,7 @@ If you run machines, update both repos together: `my-second-brain` first, then `
 
 The skill payload lives in [`my-second-brain/`](my-second-brain/): modes, templates, references, scripts and the companion skills. That folder is what `npx skills` installs.
 
+`dev/` holds maintainer tooling (acceptance scripts and fixtures). It is version controlled and never installed; [`dev/README.md`](dev/README.md) says what each script holds in place.
 
 ## License
 

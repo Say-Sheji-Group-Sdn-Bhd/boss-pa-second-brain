@@ -217,7 +217,7 @@ Applies when the engine is Option A run as `claude -p` from your own runtime. Re
 10. **Busy is not silent.** If a message arrives while a run is in progress, acknowledge it at once ("Got it, 1 task ahead of yours"). Bound the queue, and when a message is refused, say which limit it hit. Every limit (idle, cap, queue size, message length, send timeout, retries) is a named constant in one place.
 11. **Decide what a restart does with messages that arrived while the bot was down, and make it visible.** Default: do not execute them; on startup advance past the backlog and send the owner one line saying how many were skipped and to resend what still matters. Executing a stale command minutes or hours late is the dangerous case; dropping it silently is the other bug. If your job is answer-only or draft-only you may choose to process the backlog instead; write the choice into `SETUP-STATUS.md`.
 
-Reference for these rules, with a runnable probe for the files-only cage (`scripts/probe-claude.sh`), the proofs per cage (`docs/proof.md`), the full list of failures that only show up under a background service (`docs/gotchas.md`), and a reference run (`bridge/run-claude.mjs`): https://github.com/Say-Sheji-Group-Sdn-Bhd/boss-pa-chat-bridge. Read it for shape; build the stages in this runbook.
+Reference for these rules, with a runnable probe for the files-only cage (`scripts/probe-claude.sh`), the proofs per cage (`docs/proof.md`), the full list of failures that only show up under a background service (`docs/gotchas.md`), and a reference run (`bridge/run-claude.mjs`): https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os-chat-bridge. Read it for shape; build the stages in this runbook.
 
 ## Stage 5: Connect one bounded agent path
 
