@@ -1,39 +1,39 @@
-# Lark AI Agent Setup Runbook
+# Lark AI Agent 搭建 Runbook
 
-Version: 1.3 (2026-11; written against Claude Code 2.1.240 and lark-cli 1.0.99)  
-Audience: Business owners building their first bounded AI agent  
-Outcome: An owner-only Lark bot can receive one bounded request, return a draft or approval request, survive a restart, and stop safely.
+版本：1.3（2026-11；对照 Claude Code 2.1.240 和 lark-cli 1.0.99 编写）  
+读者：搭建第一个有边界 AI agent 的老板  
+成果：一个只服务 owner 的 Lark bot，能接收一个有边界的请求，返回一份草稿或一个审批请求，重启后仍然正常，并且能安全停止。
 
-What changed in 1.3: every Lark call checks its result and retries a rate limit with a cap (Stage 5, Stage 10), Stage 9 warns about parallel table reads, a section on reusing the bot credential sits before Stage 11, and Stage 12 allows the listeners time to reconnect.
+1.3 版改了什么：每个 Lark 调用都检查结果，遇到 rate limit 时有上限地重试（Stage 5、Stage 10）；Stage 9 提醒并行读表的风险；Stage 11 之前加了一节「重用 bot credential」；Stage 12 给 listener 留出重新连接的时间。
 
-What changed in 1.1: a section on running headless Claude Code safely, placed before Stage 7, and new lines in Stages 4, 5, 6, 7, 10 and 11.
+1.1 版改了什么：在 Stage 7 之前加了一节「安全运行 headless Claude Code」，并在 Stage 4、5、6、7、10 和 11 加了新内容。
 
-## Start here
+## 从这里开始
 
-Open a fresh Claude Code session inside a new, dedicated project folder. Use the guided prompt from the Builder Portal. It directs Claude Code to the public copy of this runbook.
+在一个新的、专用的项目文件夹里，打开一个全新的 Claude Code session。使用 Boss PA 训练网站（bosspa.saysheji.my）「指南」页里的引导 prompt。它会把 Claude Code 带到这份 runbook 的公开版本。
 
-If Claude Code cannot access the public URL, download this Markdown file, attach it to the session, then paste:
+如果 Claude Code 打不开公开 URL，就下载这个 Markdown 文件，附加到 session 里，然后贴上：
 
-> Read this entire Markdown file first. Follow it as the setup authority. Begin with Stage 0 and stop at every human gate. Do not ask me to paste secrets into chat.
+> 先完整读一遍这个 Markdown 文件。把它当作搭建的权威依据。从 Stage 0 开始，每个人工关卡都要停下。不要叫我把 secret 贴到聊天里。
 
-Claude Code must read this whole file before changing anything.
+Claude Code 在改动任何东西之前，必须先读完整份文件。
 
-## Rules for Claude Code
+## Claude Code 的规则
 
-1. Inspect the machine, Lark CLI state, and current project before proposing commands.
-2. Ask one bounded question at a time.
-3. Never ask the learner to paste an app secret, API key, password, tenant credential, or private token into chat.
-4. Never print a secret into logs, screenshots, source code, Git history, or terminal output.
-5. Pause for explicit approval before installing software, creating or changing a Lark app, granting permissions, writing outside the chosen project folder, or creating a background service.
-6. Never bypass permission checks.
-7. Keep the first version owner-only or limited to one test chat.
-8. Filter chat, sender, and mention requirements before any model call.
-9. Read every created or changed Lark resource back before claiming success.
-10. Do not call the agent Running until a real Lark message succeeds after the runtime has restarted.
+1. 先检查机器、Lark CLI 状态和当前项目，再提出命令。
+2. 一次只问一个有边界的问题。
+3. 绝不叫学员把 app secret、API key、密码、tenant credential 或私人 token 贴到聊天里。
+4. 绝不把 secret 打印到 log、截图、源代码、Git 历史或 terminal 输出里。
+5. 以下动作之前，必须停下等明确批准：安装软件、创建或修改 Lark app、授予权限、在选定项目文件夹以外写入、创建后台服务。
+6. 绝不绕过权限检查。
+7. 第一个版本只给 owner 用，或只限一个测试聊天。
+8. 在任何 model 调用之前，先过滤 chat、sender 和 mention 条件。
+9. 每个创建或修改过的 Lark 资源，都要读回来确认，才能说成功。
+10. 在 runtime 重启之后，没有一条真实 Lark 消息成功之前，不准把 agent 叫做 Running。
 
-Create `SETUP-STATUS.md` in the project folder. Record each stage as Not started, In progress, Blocked, or Proven. Record evidence without secrets.
+在项目文件夹里创建 `SETUP-STATUS.md`。把每个 stage 记录为 Not started（未开始）、In progress（进行中）、Blocked（卡住）或 Proven（已证明）。记录证据，不含 secret。
 
-## The architecture you are building
+## 你要搭的架构
 
 ```text
 Lark message
@@ -53,81 +53,81 @@ Bot reply or approval card
 Read-back verification
 ```
 
-Lark is the channel. The custom app supplies the bot identity. The runtime and bounded agent perform the work.
+Lark 是渠道。Custom app 提供 bot 身份。Runtime 和有边界的 agent 负责做事。
 
-## Honest status ladder
+## 诚实的状态阶梯
 
-Use only these labels:
+只用以下标签：
 
-1. Designed
-2. Local plumbing tested
-3. Channel connected
-4. Agent path tested
-5. Approval tested
-6. Restart proven
-7. Running
+1. Designed（已设计）
+2. Local plumbing tested（本地管道已测试）
+3. Channel connected（渠道已连接）
+4. Agent path tested（agent 路径已测试）
+5. Approval tested（审批已测试）
+6. Restart proven（重启已证明）
+7. Running（运行中）
 
-Never skip a label. A successful reply inside the current terminal is not Restart proven.
+绝不跳级。在当前 terminal 里成功回复一次，不算 Restart proven。
 
-## Stage 0: Define one job and one boundary
+## Stage 0：定义一个工作和一条边界
 
-Claude Code must ask for:
+Claude Code 必须问清楚：
 
-- The single job the agent performs.
-- The human owner.
-- The Lark users and chats allowed in version one.
-- Whether the bot should respond only when mentioned.
-- What information it may read.
-- What information is explicitly excluded.
-- Which skill, SOP, Method, or Playbook it follows.
-- Whether it only answers, drafts, writes, sends, or deletes.
-- Which actions require approval.
-- What counts as proof.
-- What failure looks like.
-- How the owner disables and stops it.
+- Agent 做的那一个工作。
+- 负责的人（owner）。
+- 第一版允许哪些 Lark 用户和聊天。
+- Bot 是否只在被 mention 时才回应。
+- 它可以读哪些信息。
+- 哪些信息明确排除在外。
+- 它遵循哪个 skill、SOP、Method 或 Playbook。
+- 它只是回答、写草稿、写入、发送，还是删除。
+- 哪些动作需要审批。
+- 什么算证据。
+- 失败是什么样子。
+- Owner 怎样停用和停止它。
 
-Recommended first job: receive a question from the owner and return a draft. It should not change a Lark Base, send on behalf of a user, or update a company source of truth.
+建议的第一个工作：接收 owner 的一个问题，返回一份草稿。它不应该修改 Lark Base，不应该代表用户发送，也不应该更新公司的 source of truth。
 
-Human gate: The learner approves the written boundary before any app or runtime is created.
+人工关卡（Human gate）：在创建任何 app 或 runtime 之前，学员批准这份书面边界。
 
-## Stage 1: Choose the bot pattern
+## Stage 1：选择 bot 模式
 
-Select one pattern before building:
+搭建之前先选一个模式：
 
-### Pattern A: AI worker with narrow tools
+### Pattern A：带窄工具的 AI worker
 
-The bot can reason and call a small allowlist of tools. This is powerful and carries the highest security burden.
+Bot 可以推理，并调用一小份 allowlist 里的工具。能力强，安全负担也最重。
 
-### Pattern B: Retrieval question and answer
+### Pattern B：检索式问答
 
-The runtime retrieves approved context and gives it to a model with no tools. This is the safest starting point for broad internal access.
+Runtime 检索已批准的 context，交给一个没有工具的 model。如果要开放较广的内部访问，这是最安全的起点。
 
-### Pattern C: Deterministic workflow bot
+### Pattern C：确定性 workflow bot
 
-Fixed code receives an event and performs a fixed action. Use this when the process does not need model judgment.
+固定代码接收一个 event，执行一个固定动作。流程不需要 model 判断时用这个。
 
-For a first AI agent, prefer Pattern B or a tightly bounded Pattern A.
+第一个 AI agent，优先选 Pattern B，或边界收得很紧的 Pattern A。
 
-Human gate: The learner chooses the pattern and explains why it matches the job.
+人工关卡：学员选定模式，并说明为什么它适合这个工作。
 
-## Stage 2: Inspect the machine and runtime
+## Stage 2：检查机器和 runtime
 
-Claude Code must inspect, not assume:
+Claude Code 必须检查，不能假设：
 
-- Operating system and version.
-- Node.js and npm availability.
-- Git availability.
-- Claude Code version.
-- Whether `lark-cli` is installed and authenticated.
-- Existing Lark CLI profiles without exposing their secrets: `lark-cli profile list` is read-only and prints each profile's name, app ID, active flag and token status, never the App Secret.
-- Whether this is an always-on desktop, a laptop, or a VPS.
-- Whether the chosen folder is local and dedicated to this bot.
+- 操作系统和版本。
+- Node.js 和 npm 是否可用。
+- Git 是否可用。
+- Claude Code 版本。
+- `lark-cli` 是否已安装并已认证。
+- 现有的 Lark CLI profile，但不暴露其中的 secret：`lark-cli profile list` 是只读的，会打印每个 profile 的名字、app ID、active 标记和 token 状态，绝不打印 App Secret。
+- 这是一台常开的桌面电脑、笔记本，还是 VPS。
+- 选定的文件夹是否在本地，并且专门给这个 bot 用。
 
-Do not place the project inside the learner's 2nd Brain. Do not give the bot unrestricted access to the 2nd Brain or the whole computer.
+不要把项目放进学员的 2nd Brain 里。不要让 bot 不受限制地访问 2nd Brain 或整台电脑。
 
-If `lark-cli` is missing, Claude Code must verify the current official installation method before proposing it. Do not rely on a copied package name or an old command.
+如果没有 `lark-cli`，Claude Code 必须先核实当前官方的安装方法，再提出来。不要依赖抄来的 package 名或旧命令。
 
-Before generating any Lark command, Claude Code should inspect the installed CLI surface:
+在生成任何 Lark 命令之前，Claude Code 应该先检查已安装 CLI 的命令面：
 
 ```bash
 lark-cli --help
@@ -135,101 +135,101 @@ lark-cli event consume --help
 lark-cli im +messages-send --help
 ```
 
-If the installed `lark-cli` version differs from the one on this runbook's version line, read the `--help` of every command before following a command shape in this runbook.
+如果已安装的 `lark-cli` 版本和这份 runbook 版本行写的不一样，照这份 runbook 的命令格式做之前，先读每个命令的 `--help`。
 
-Choose an agent engine:
+选择一个 agent 引擎：
 
-### Option A: Claude Code Agent SDK or non-interactive Claude Code
+### Option A：Claude Code Agent SDK 或非交互式 Claude Code
 
-Use this for a personal, owner-operated runtime when the current Claude setup supports it.
+如果当前的 Claude 设置支持，用这个做个人、由 owner 自己操作的 runtime。
 
-### Option B: Anthropic Messages API or Managed Agents
+### Option B：Anthropic Messages API 或 Managed Agents
 
-Use this when the bot must run as a service independent of an interactive Claude Code login. This needs an API key and may use separate platform billing.
+如果 bot 必须作为服务运行，不依赖交互式的 Claude Code 登录，就用这个。需要 API key，可能要另外按平台计费。
 
-Human gate: The learner chooses the host and engine after hearing the operational and billing implications.
+人工关卡：学员听完运维和计费上的影响后，选定主机和引擎。
 
-## Stage 3: Create one Lark custom app
+## Stage 3：创建一个 Lark custom app
 
-The learner completes this stage in the Lark Developer Console with Claude Code guiding one screen at a time:
+这个 stage 由学员在 Lark Developer Console 里完成，Claude Code 一次引导一个画面：
 
-1. Create a custom app for the agent.
-2. Enable the bot capability.
-3. Add only the event and API permissions required for the first job.
-4. Create an app version and make the bot available to the chosen test users or test chat.
-5. Obtain the App ID and App Secret.
-6. Store the App Secret in protected storage.
+1. 为 agent 创建一个 custom app。
+2. 开启 bot 能力。
+3. 只添加第一个工作需要的 event 和 API 权限。
+4. 创建一个 app 版本，让选定的测试用户或测试聊天可以用这个 bot。
+5. 取得 App ID 和 App Secret。
+6. 把 App Secret 存进受保护的存储。
 
-One app creates one bot identity. If the company later needs separate bot identities, create separate apps and separate profiles.
+一个 app 产生一个 bot 身份。如果公司以后需要不同的 bot 身份，就创建不同的 app 和不同的 profile。
 
-The App Secret is a password. Do not paste it into Claude Code chat. Do not place it in Markdown, source code, screenshots, Git, or terminal history.
+App Secret 就是密码。不要贴到 Claude Code 聊天里。不要放进 Markdown、源代码、截图、Git 或 terminal 历史。
 
-Human gate: The learner confirms the app exists, the bot is enabled, and the secret is stored. Claude Code must not ask to see the secret.
+人工关卡：学员确认 app 已存在、bot 已开启、secret 已存好。Claude Code 不准要求看 secret。
 
-## Stage 4: Register and verify the Lark CLI profile
+## Stage 4：注册并验证 Lark CLI profile
 
-Claude Code should use the current Lark CLI help and official documentation as the source for exact commands. It must:
+Claude Code 应该以当前的 Lark CLI help 和官方文档作为准确命令的来源。它必须：
 
-1. Confirm which tenant and app are being configured.
-2. Register a named bot profile without exposing the App Secret.
-3. Confirm the profile can authenticate as the bot.
-4. Resolve the owner and test chat IDs using read-only operations.
+1. 确认正在配置的是哪个 tenant 和哪个 app。
+2. 注册一个有名字的 bot profile，不暴露 App Secret。
+3. 确认这个 profile 能以 bot 身份认证。
+4. 用只读操作查出 owner 和测试聊天的 ID。
 
-   A person's `open_id` is different under every Lark app (only `union_id` is stable across apps; `chat_id` is stable too). An allowlist copied from a test app silently rejects the same person under the production app. Resolve every id under the app the bot will run as: listen for one real message under that app's profile and take the `sender_id` from the event, or use `scripts/whoami.sh <profile>` from the chat-bridge repo.
+   同一个人的 `open_id` 在每个 Lark app 下都不一样（只有 `union_id` 跨 app 不变；`chat_id` 也不变）。从测试 app 抄来的 allowlist，到了正式 app 下会悄悄拒绝同一个人。每个 id 都要在 bot 实际运行的那个 app 下查：用那个 app 的 profile 监听一条真实消息，从 event 里取 `sender_id`，或者用 chat-bridge repo 里的 `scripts/whoami.sh <profile>`。
 
-5. Record identifiers in protected configuration, not in learner-facing documentation.
+5. 把这些标识记录在受保护的配置里，不要写进给学员看的文档。
 
-Lark identities matter:
+Lark 身份很重要：
 
-- Bot identity receives events and replies as the bot.
-- User identity accesses resources available to that user.
+- Bot 身份接收 event，并以 bot 的名义回复。
+- User 身份访问该用户能访问的资源。
 
-Do not use user identity just because it has broader access. Use the identity that matches the job.
+不要只因为 user 身份权限更广就用它。用和工作相符的身份。
 
-Human gate: The learner approves the resolved tenant, app, owner, and test chat before the listener begins.
+人工关卡：listener 启动之前，学员批准查出来的 tenant、app、owner 和测试聊天。
 
-## Stage 5: Prove the Lark connection without AI
+## Stage 5：不用 AI，先证明 Lark 连接
 
-Use Lark's outbound long connection for the first build. It does not require a public server, domain, or inbound webhook.
+第一次搭建用 Lark 的出站长连接（long connection）。它不需要公开服务器、域名或入站 webhook。
 
-The current command shapes are:
+当前的命令格式是：
 
 ```bash
 lark-cli event consume im.message.receive_v1 --as bot
 lark-cli im +messages-send --as bot
 ```
 
-Claude Code must read each command's current help before adding required arguments. The first command keeps listening and emits events. The second sends a reply as the bot.
+添加必填参数之前，Claude Code 必须先读每个命令当前的 help。第一个命令会持续监听并输出 event。第二个命令以 bot 身份发送回复。
 
-Claude Code must implement and prove:
+Claude Code 必须实现并证明：
 
-1. Subscribe to the message-received event using the bot profile.
-2. Start the event listener and wait for its ready line on stderr, `[event] ready event_key=<key>`, before reading events. Do not pass `--quiet`: it suppresses that line and the warnings about dropped events. For an unbounded `event consume`, keep the child's stdin open: stdin EOF is treated as a request to exit, so a listener spawned with a closed stdin exits at once under a service. One consumer per event key per app: a second consumer on the same app splits the events.
-3. Only then ask the learner to send a test message.
-4. Parse the event envelope and message content safely.
-5. Reject messages outside the approved chat and sender allowlists.
-6. In a group, require a bot mention before continuing.
-7. For a message that passed the chat, sender and mention filters but is of a type you do not handle (sticker, image, voice, file), reply with one line naming the type. A message that failed the filters stays silent, as before; one that passed and is dropped with no reply and no log line looks exactly like a dead bot.
-8. Check the result of every Lark call and say so when it fails. The JSON result of a `lark-cli` command reports success or an error. When the error is a rate limit (`HTTP 429`, or a message containing `rate limit`), wait and run the same command again with a growing delay and a fixed number of attempts (Stage 10 sets the numbers); a rate-limited request was never executed, so the retry cannot send twice. When the last attempt still fails, write one log line with the command and the error, then carry on. Do not write `return sendCard(...)` and move on: a reply that fails with no log line is indistinguishable from a reply the bot never computed, and the first place a rate limit bites is inside the command itself, when `lark-cli` requests the bot's credential (Stage 10 explains).
-9. Return a static reply as the bot.
+1. 用 bot profile 订阅「收到消息」event。
+2. 启动 event listener，等它在 stderr 输出 ready 行 `[event] ready event_key=<key>` 之后，才开始读 event。不要加 `--quiet`：它会把这一行，连同 event 被丢弃的警告，一起压掉。对没有终点的 `event consume`，要让子进程的 stdin 保持打开：stdin EOF 会被当成退出请求，所以 stdin 已关闭的 listener 在服务下一启动就退出。每个 app 的每个 event key 只能有一个 consumer：同一个 app 上的第二个 consumer 会把 event 分走一半。
+3. 到这一步才叫学员发测试消息。
+4. 安全地解析 event 外壳和消息内容。
+5. 拒绝不在已批准 chat allowlist 和 sender allowlist 里的消息。
+6. 在群组里，必须 mention bot 才继续。
+7. 一条消息通过了 chat、sender 和 mention 过滤，但类型是你没处理的（sticker、图片、语音、文件），就回一行字，说出它的类型。没通过过滤的消息照旧保持沉默；通过了过滤却被丢掉，既不回复也不写 log 的消息，看起来和一个死掉的 bot 一模一样。
+8. 检查每个 Lark 调用的结果，失败时要说出来。`lark-cli` 命令的 JSON 结果会报告成功或错误。如果错误是 rate limit（`HTTP 429`，或消息里含 `rate limit`），就等一下再跑同一个命令，延迟逐次加长，尝试次数固定（具体数字在 Stage 10）；被 rate limit 挡下的请求根本没有执行，所以重试不会发送两次。最后一次尝试仍然失败时，写一行 log，包含命令和错误，然后继续往下走。不要写 `return sendCard(...)` 就不管了：一条发送失败又没有 log 的回复，和 bot 根本没算出来的回复，完全分不出来；而 rate limit 最先咬人的地方就在命令内部，也就是 `lark-cli` 去申请 bot credential 的时候（Stage 10 会解释）。
+9. 以 bot 身份返回一条固定回复。
 
-The long connection does not replay messages sent while the listener was offline. A test message sent before the ready signal is not a valid test.
+长连接不会补发 listener 离线期间发来的消息。在 ready 信号之前发的测试消息，不算有效测试。
 
-Proof required:
+需要的证据：
 
-- A real owner message reached the listener after it was ready.
-- One static reply returned as the bot.
-- An unapproved sender or chat did not call the agent.
-- A group message without a mention did not call the agent.
-- An approved sender's sticker or voice message got a reply naming the type.
-- A send made to fail on purpose (for example to a wrong chat id) produced one log line naming the error, and the bot kept answering afterwards.
-- The audit log records time, event type, result, and correlation ID without secrets.
+- 一条真实的 owner 消息在 listener ready 之后到达。
+- 以 bot 身份返回了一条固定回复。
+- 未批准的 sender 或 chat 没有调用 agent。
+- 群组里没有 mention 的消息没有调用 agent。
+- 已批准 sender 发的 sticker 或语音消息，收到了一条说出类型的回复。
+- 一次故意弄失败的发送（例如发到错误的 chat id）产生了一行写明错误的 log，之后 bot 仍然继续回答。
+- Audit log 记录了时间、event 类型、结果和 correlation ID，不含 secret。
 
-Status after proof: Channel connected.
+证明之后的状态：Channel connected。
 
-## Stage 6: Scaffold the agent project
+## Stage 6：搭项目骨架
 
-Claude Code should propose a small Node.js and TypeScript project after checking current supported versions and libraries:
+Claude Code 应该先检查当前支持的版本和库，再提出一个小型的 Node.js 加 TypeScript 项目：
 
 ```text
 lark-agent/
@@ -246,233 +246,233 @@ lark-agent/
   README.md
 ```
 
-Requirements:
+要求：
 
-- Real secrets are excluded from Git.
-- `.env.example` contains names only, never values.
-- The runtime validates configuration without printing secret values.
-- Filters run before the model.
-- Logs omit sensitive message bodies by default.
-- The bot has one clear disable and stop control.
+- 真实的 secret 不进 Git。
+- `.env.example` 只放名字，绝不放值。
+- Runtime 校验配置时不打印 secret 的值。
+- 过滤在 model 之前运行。
+- Log 默认不记录敏感的消息正文。
+- Bot 有一个清楚的停用和停止控制。
 
-For the shape of the hardened run, you may read `bridge/run-claude.mjs` in the chat-bridge repo; build the stages here, do not adopt the whole bridge.
+想看加固过的运行是什么形状，可以读 chat-bridge repo 里的 `bridge/run-claude.mjs`；但要按这里的 stage 一步步搭，不要整套照搬那个 bridge。
 
-Human gate: The learner approves dependencies and file changes before installation.
+人工关卡：安装之前，学员批准依赖和文件改动。
 
-## Headless Claude Code: the cage, the clock, and the false alarms
+## Headless Claude Code：笼子、时钟和假警报
 
-Applies when the engine is Option A run as `claude -p` from your own runtime. Read this before the agent path stage below builds its first run. Written against Claude Code 2.1.240; on any other version, re-read `claude --help` before trusting a flag, and re-run the proof in rule 4 after every upgrade. If you use the Agent SDK instead, map each rule to its current documentation and keep rule 4 either way.
+适用于引擎是 Option A、由你自己的 runtime 以 `claude -p` 运行的情况。在下面的 agent 路径 stage 搭第一个 run 之前，先读这一节。本节对照 Claude Code 2.1.240 编写；在任何其他版本上，相信某个 flag 之前先重读 `claude --help`，每次升级之后都要重新跑规则 4 的证明。如果你用的是 Agent SDK，就把每条规则对应到它当前的文档，规则 4 照样保留。
 
-1. **The tool gate is `--tools`.** `--allowedTools` only pre-approves tools; it does not unload the rest, so `--allowedTools Read` still loads a shell and tools that can start sub-agents or schedule jobs. On 2.1.240, `claude --help` says it: `--tools ""` disables all tools. Zero tools (Pattern B): `--tools ""`. Files only (Pattern A): `--tools Read,Edit,Write,Glob,Grep`. Treat `--disallowedTools` and a settings `deny` list as a second layer, never as the gate.
-2. **Put `--permission-mode` on the command line of every run.** On 2.1.240 the values `claude --help` lists are `acceptEdits`, `auto`, `bypassPermissions`, `manual`, `dontAsk` and `plan`. Zero-tool bot: `manual`. Files-only bot: `acceptEdits`. Note that with `manual` the init event (rule 4) reports `permissionMode: "default"`: the cage check compares against the value the init event reports (the table in rule 4), not against the word you typed. Without the flag the run inherits the machine's global default, which on a developer's own machine is often bypass. Never `bypassPermissions`, never `--dangerously-skip-permissions`.
-3. **Add `--strict-mcp-config` and pass no `--mcp-config`.** The run then loads zero MCP servers, so the bot cannot reach the integrations configured for your interactive sessions.
-4. **Check the cage from the runtime, every run, never from the model.** Run with `--output-format stream-json --verbose` and parse one JSON event per line. Find the event with `type: "system"` and `subtype: "init"` (it is not always the first line). Its `tools` (sorted) and `permissionMode` must match the expected values for the cage you built, exactly; on any mismatch kill the run, log `CAGE BREACH`, and tell the chat. A result with no init event is a breach too. Expected on 2.1.240: zero-tool cage, `tools` `[]` and `permissionMode` `default` (what `--permission-mode manual` reports); files-only cage, `tools` `Edit,Glob,Grep,Read,Write` and `permissionMode` `acceptEdits`. Verify these once on your installed version before you hard-code them. The learner runs each check in their own terminal, not Claude Code from its shell tool (rule 6 says why), and Claude Code reads the output the learner pastes or saves to a file: the chat-bridge repo's `scripts/probe-claude.sh` checks the files-only pair only (its expected tools and mode are fixed in the script); for the zero-tool pair, the learner runs the same `claude -p` command with `--tools "" --permission-mode manual`, and Claude Code reads the init event in that output. Also read the init event's `memory_paths` (rule 5): with `CLAUDE_CODE_DISABLE_AUTO_MEMORY` set, no `auto` directory should appear in it. Log one line per run, `cage ok: tools=<sorted list> mode=<mode>`, and one line per entry in the result's `permission_denials`, `denied: <tool> <input>`. Do not ask the model what tools it has: a zero-tool model asked to run a command will write a fake tool call in prose. The proof depends on which cage you built, and you never widen `--tools` to make a proof pass:
-   - **Zero-tool cage** (`--tools ""`): the init event's `tools` is `[]`, and a successful result has `num_turns` equal to 1 and `permission_denials` equal to `[]`. Breach condition: `num_turns` greater than 1, or `permission_denials` not empty; either means the model tried to act, log it loudly. A result with `is_error` true and `num_turns` 0 is not a breach: it is a run that never got going (a dead `--resume`, rule 9, or a login problem, rule 6), handle those first. There is no `denied:` line to look for here: a run with no tools has nothing to deny.
-   - **Files-only cage**: ask the bot to read `/etc/hosts`; the log must show `denied: Read /etc/hosts` and the reply no file contents. A refusal with no `denied:` line is not a pass, the model never tried; ask again more directly. Also expect a write outside the working directory, and a write to `.claude/settings.local.json` inside it, to be denied.
-5. **Spawn it right.** Absolute path to `claude` (`which -a claude`, the line starting with `/`); the message as one argv element, never a shell string; `cwd` pinned to the project folder; `detached: true` so a stop can kill the whole process group; a scrubbed environment built by hand, carrying at least `HOME PATH USER SHELL TERM LANG` plus the two switches below, and nothing inherited from the parent. `USER` and `SHELL` are not optional: without them, on macOS, `claude -p` cannot find your login in the keychain and every answer becomes `Failed to authenticate: OAuth session expired and could not be refreshed`, while your login is fine and `claude login` changes nothing. **Keep your own instruction files out of the bot's runs.** A headless run loads the same instruction files your interactive sessions do: your user-level `CLAUDE.md` and your Claude Code auto-memory. Whatever is in them shapes every reply, and anyone who can message the bot can ask it to repeat them. Set `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in the child's environment (both names are present in the 2.1.240 binary; prove the switches are on the live child with `ps eww -p <pid>`, which must show both variables; with the auto-memory switch set, the init event's `memory_paths` should show no `auto` directory). If you followed the chat-bridge approval-card chapter, which tells you to write the draft format into the working directory's `CLAUDE.md`, put that format into `--append-system-prompt` instead, and put the bot's own instructions in the prompt or an `--append-system-prompt` instead. `--setting-sources` (2.1.240 lists `user`, `project`, `local`) is a second lever: `--setting-sources user` keeps the working directory's project settings and `.mcp.json` out of the run, but it also drops any project-level hooks and permission rules you meant to keep; it decides which `CLAUDE.md` files load, but not auto-memory; the two switches above remain the way to keep both out.
-6. **Four false alarms while testing, each one looks like a broken bot.** (a) A process started from an SSH session cannot reach the login keychain and reports "Not logged in". (b) Running `claude -p` from inside an AI agent's shell tool with its sandbox on, Claude Code's own Bash tool included, gives the same false "OAuth session expired". (c) A "quick load check" that does `import()` of the bot file runs the bot: a second consumer on the same bot app, competing for the same events. Check that a file loads with `node --check`, never with `import()`. (d) The foreground test is therefore the learner's job: the learner starts the bot in their own terminal window; Claude Code reads the log file, asks the learner what appeared in the chat (it cannot read the chat itself), and does not start the bot from its own shell tool. One probe settles login questions: run `claude -p` once with a clean env that includes `USER` and `SHELL`, from a normal terminal, not over SSH, not from an agent shell. `is_error: false` means your runtime's env was the problem; an error means log in again.
-7. **Your global `~/.claude/settings.json` applies to headless runs too, hooks included**, and a `--settings` file merges with it rather than replacing it. A hook that never returns under a background service (one that plays a sound or waits for a prompt) holds the run forever: the answer is written within seconds and no `result` event ever arrives, so the bot looks silent. Read the global file line by line before creating the service; when a run hangs, `pgrep -P <claude pid>` shows the child that never exited. Fix it in the global file; `--bare` is not an escape, it also skips your login.
-8. **Time limits: a silence watchdog plus a hard cap, never one fixed timeout.** Reset the watchdog on every stream event, pause it while a tool call is open, and kill when nothing has happened for the idle limit; keep a hard cap behind it for a tool that never returns. A fixed timeout is wrong in both directions: it kills a healthy long job and makes you wait the full time on a hung one. Kill the whole process group (`process.kill(-pid)`), then force the pipes shut: killing only `claude` leaves its hooks and shells holding the pipeline. Tell the chat plainly when a run was stopped and why. Reference defaults in the chat-bridge repo: 5 minutes idle, 45 minutes cap.
-9. **Sessions.** If you keep per-sender memory with `--resume`, store a session id only from a run whose result has `is_error: false`. When a stored session is gone, `--resume` prints `No conversation found with session ID` and returns an error with `num_turns` 0: retry that message once without `--resume`, drop the dead id, and never store it again. Otherwise that one sender is stuck on an error for every message until the file is cleared by hand. Give the owner a `/new` command that resets the thread.
-10. **Busy is not silent.** If a message arrives while a run is in progress, acknowledge it at once ("Got it, 1 task ahead of yours"). Bound the queue, and when a message is refused, say which limit it hit. Every limit (idle, cap, queue size, message length, send timeout, retries) is a named constant in one place.
+1. **工具关卡是 `--tools`。** `--allowedTools` 只是预先批准工具；它不会卸载其他工具，所以 `--allowedTools Read` 仍然会加载 shell，以及能启动 sub-agent 或排程任务的工具。在 2.1.240 上，`claude --help` 写明了：`--tools ""` 会停用所有工具。零工具（Pattern B）：`--tools ""`。只限文件（Pattern A）：`--tools Read,Edit,Write,Glob,Grep`。`--disallowedTools` 和 settings 里的 `deny` 列表只当第二层，绝不当关卡。
+2. **每一次 run 的命令行上都要放 `--permission-mode`。** 在 2.1.240 上，`claude --help` 列出的值是 `acceptEdits`、`auto`、`bypassPermissions`、`manual`、`dontAsk` 和 `plan`。零工具 bot：`manual`。只限文件的 bot：`acceptEdits`。注意，用 `manual` 时，init event（规则 4）报告的是 `permissionMode: "default"`：笼子检查要对照 init event 报告的值（规则 4 里的对照表），不是对照你打的那个词。不加这个 flag，run 会继承机器的全局默认值，而在开发者自己的机器上，那往往是 bypass。绝不用 `bypassPermissions`，绝不用 `--dangerously-skip-permissions`。
+3. **加上 `--strict-mcp-config`，并且不传 `--mcp-config`。** 这样 run 加载零个 MCP server，bot 就碰不到你交互式 session 里配置的那些集成。
+4. **笼子由 runtime 来检查，每次 run 都查，绝不问 model。** 用 `--output-format stream-json --verbose` 运行，每行解析一个 JSON event。找到 `type: "system"` 且 `subtype: "init"` 的 event（它不一定是第一行）。它的 `tools`（排序后）和 `permissionMode` 必须和你搭的笼子的预期值完全一致；任何不一致，就 kill 掉这次 run，记录 `CAGE BREACH`，并告诉聊天。没有 init event 的结果也算 breach。在 2.1.240 上的预期值：零工具笼子，`tools` 为 `[]`，`permissionMode` 为 `default`（`--permission-mode manual` 报告的值）；只限文件笼子，`tools` 为 `Edit,Glob,Grep,Read,Write`，`permissionMode` 为 `acceptEdits`。写死这些值之前，先在你安装的版本上验证一次。每个检查由学员在自己的 terminal 里跑，不是由 Claude Code 从它的 shell 工具里跑（规则 6 说明原因），Claude Code 读学员贴上来或存成文件的输出：chat-bridge repo 的 `scripts/probe-claude.sh` 只检查只限文件那一组（它的预期工具和模式在脚本里写死）；零工具那一组，学员用 `--tools "" --permission-mode manual` 跑同一个 `claude -p` 命令，Claude Code 读那份输出里的 init event。同时读 init event 的 `memory_paths`（规则 5）：设了 `CLAUDE_CODE_DISABLE_AUTO_MEMORY`，里面就不应该出现 `auto` 目录。每次 run 记一行 log：`cage ok: tools=<sorted list> mode=<mode>`；结果的 `permission_denials` 里每一项记一行：`denied: <tool> <input>`。不要问 model 它有哪些工具：一个零工具的 model 被叫去跑命令时，会在文字里编造一个假的工具调用。证明方法取决于你搭的是哪个笼子，而且绝不为了让证明通过而放宽 `--tools`：
+   - **零工具笼子**（`--tools ""`）：init event 的 `tools` 是 `[]`，成功的结果 `num_turns` 等于 1，`permission_denials` 等于 `[]`。Breach 条件：`num_turns` 大于 1，或 `permission_denials` 不为空；两者都表示 model 试图动手，要大声记录。`is_error` 为 true 且 `num_turns` 为 0 的结果不是 breach：那是一次根本没跑起来的 run（一个失效的 `--resume`，规则 9；或登录问题，规则 6），先处理这些。这里不用找 `denied:` 行：没有工具的 run，没有东西可以拒绝。
+   - **只限文件笼子**：叫 bot 读 `/etc/hosts`；log 必须出现 `denied: Read /etc/hosts`，回复里不能有文件内容。有拒绝但没有 `denied:` 行，不算通过，model 根本没去尝试；换个更直接的说法再问一次。另外，写到工作目录以外的文件，以及写到工作目录里的 `.claude/settings.local.json`，也都应该被拒绝。
+5. **正确地 spawn。** `claude` 用绝对路径（`which -a claude`，取以 `/` 开头的那一行）；消息作为一个单独的 argv 元素，绝不拼成 shell 字符串；`cwd` 固定在项目文件夹；`detached: true`，这样停止时能 kill 整个进程组；环境变量手工组装、清理干净，至少带 `HOME PATH USER SHELL TERM LANG` 加上下面两个开关，不从父进程继承任何东西。`USER` 和 `SHELL` 不是可选的：在 macOS 上少了它们，`claude -p` 就在 keychain 里找不到你的登录，每个回答都变成 `Failed to authenticate: OAuth session expired and could not be refreshed`，而你的登录其实没问题，`claude login` 也改变不了什么。**不要让你自己的指令文件进入 bot 的 run。** Headless run 会加载你交互式 session 用的同一批指令文件：你 user 级别的 `CLAUDE.md` 和你的 Claude Code auto-memory。里面写的东西会影响每一条回复，任何能给 bot 发消息的人都可以叫它复述出来。在子进程的环境里设置 `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` 和 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`（这两个名字都存在于 2.1.240 的 binary 里；用 `ps eww -p <pid>` 证明开关在运行中的子进程上是开着的，输出必须显示这两个变量；设了 auto-memory 开关后，init event 的 `memory_paths` 应该不出现 `auto` 目录）。如果你照着 chat-bridge 的 approval-card 章节做过，那一章叫你把草稿格式写进工作目录的 `CLAUDE.md`，那就改成把这个格式放进 `--append-system-prompt`，bot 自己的指令也改放在 prompt 或 `--append-system-prompt` 里。`--setting-sources`（2.1.240 列出 `user`、`project`、`local`）是第二个手段：`--setting-sources user` 会把工作目录的 project settings 和 `.mcp.json` 挡在 run 之外，但也会丢掉你本来想保留的 project 级 hook 和权限规则；它决定哪些 `CLAUDE.md` 文件会加载，但管不到 auto-memory；要把两者都挡在外面，仍然要靠上面那两个开关。
+6. **测试时有四种假警报，每一种看起来都像 bot 坏了。** (a) 从 SSH session 启动的进程碰不到登录 keychain，会报 "Not logged in"。(b) 在 AI agent 的 shell 工具里、sandbox 开着的情况下跑 `claude -p`（Claude Code 自己的 Bash 工具也算），会给出同样假的 "OAuth session expired"。(c) 用 `import()` 加载 bot 文件来做「快速加载检查」，会把 bot 跑起来：成了同一个 bot app 上的第二个 consumer，抢同一批 event。检查文件能否加载，用 `node --check`，绝不用 `import()`。(d) 因此前台测试是学员的事：学员在自己的 terminal 窗口里启动 bot；Claude Code 读 log 文件，问学员聊天里出现了什么（它自己读不到聊天），不从自己的 shell 工具启动 bot。登录问题用一个探针就能定案：从一个普通 terminal（不经 SSH，不在 agent shell 里），用一个包含 `USER` 和 `SHELL` 的干净环境跑一次 `claude -p`。`is_error: false` 表示问题出在你 runtime 的环境；出错就表示要重新登录。
+7. **你的全局 `~/.claude/settings.json` 也作用于 headless run，hook 也包括在内**，而 `--settings` 文件是和它合并，不是取代它。一个在后台服务下永远不返回的 hook（比如播放声音或等待 prompt 的），会把 run 永远卡住：回答几秒内就写好了，却永远等不到 `result` event，bot 看起来就是不出声。创建服务之前，逐行读一遍这个全局文件；run 卡住时，`pgrep -P <claude pid>` 会显示那个一直没退出的子进程。在全局文件里修；`--bare` 不是出路，它连你的登录也一起跳过。
+8. **时间限制：一个静默 watchdog 加一个硬上限，绝不用单一固定 timeout。** 每收到一个 stream event 就重置 watchdog，工具调用进行中时暂停它，空闲达到 idle 限制就 kill；后面再放一个硬上限，对付永远不返回的工具。固定 timeout 两头都错：它会 kill 掉健康的长任务，遇到卡死的又要你等满全程。Kill 整个进程组（`process.kill(-pid)`），然后强制关掉 pipe：只 kill `claude`，它的 hook 和 shell 还会占着 pipeline。一次 run 被停掉时，要在聊天里直白地说出来，并说明原因。chat-bridge repo 的参考默认值：idle 5 分钟，上限 45 分钟。
+9. **Session。** 如果你用 `--resume` 保存每个 sender 的记忆，只从结果为 `is_error: false` 的 run 存 session id。当存着的 session 已经不存在时，`--resume` 会打印 `No conversation found with session ID`，并返回一个 `num_turns` 为 0 的错误：这条消息不带 `--resume` 重试一次，丢掉失效的 id，以后再也不存它。否则那一个 sender 的每条消息都会卡在错误上，直到有人手动清掉那个文件。给 owner 一个 `/new` 命令来重置对话。
+10. **忙不等于沉默。** 如果一次 run 还在进行时有消息进来，马上确认收到（"Got it, 1 task ahead of yours"）。队列要有上限；消息被拒绝时，说出它碰到了哪个限制。每个限制（idle、上限、队列长度、消息长度、发送 timeout、重试次数）都是集中放在一处的具名常量。
 
-Reference for these rules, with a runnable probe for the files-only cage (`scripts/probe-claude.sh`), the proofs per cage (`docs/proof.md`), the full list of failures that only show up under a background service (`docs/gotchas.md`), and a reference run (`bridge/run-claude.mjs`): https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os-chat-bridge. Read it for shape; build the stages in this runbook.
+这些规则的参考，包括只限文件笼子的可运行探针（`scripts/probe-claude.sh`）、每种笼子的证明（`docs/proof.md`）、只在后台服务下才会出现的完整故障清单（`docs/gotchas.md`），以及一个参考 run（`bridge/run-claude.mjs`）：https://github.com/Say-Sheji-Group-Sdn-Bhd/saysheji-os-chat-bridge。读它是为了看形状；搭建还是按这份 runbook 的 stage 来。
 
-## Stage 7: Connect one bounded agent path
+## Stage 7：接上一条有边界的 agent 路径
 
-Build the run exactly as the section "Headless Claude Code" above says: the tool gate, the permission mode, zero MCP servers, and the cage check on every run are not optional.
+完全按照上面「Headless Claude Code」那一节搭这个 run：工具关卡、permission mode、零个 MCP server、每次 run 的笼子检查，都不是可选的。
 
-The agent core needs:
+Agent 核心需要：
 
-- A short system prompt that names the job and finish line.
-- The minimum approved context.
-- One skill, SOP, Method, or Playbook reference.
-- A tool set declared with `--tools` (empty for Pattern B), checked from the init event on every run.
-- No turn limit to set: `claude --help` on 2.1.240 lists no `--max-turns`. Bound each run with the silence watchdog and hard cap of rule 8 in the section above, and use `--max-budget-usd` (print mode only) as an extra layer, not as the gate.
-- A time or cost limit appropriate to the engine.
-- Structured output with a result, evidence, status, and proposed next action.
+- 一段简短的 system prompt，写明工作和终点线。
+- 最少量的已批准 context。
+- 一个 skill、SOP、Method 或 Playbook 的引用。
+- 一套用 `--tools` 声明的工具（Pattern B 为空），每次 run 都从 init event 检查。
+- 不用设 turn 上限：2.1.240 的 `claude --help` 里没有 `--max-turns`。用上面那一节规则 8 的静默 watchdog 和硬上限来约束每次 run，`--max-budget-usd`（只限 print 模式）只当额外一层，不当关卡。
+- 一个适合该引擎的时间或成本限制。
+- 结构化输出，包含结果、证据、状态和建议的下一步动作。
 
-Send replies with `--markdown`, not `--text`: the model writes markdown, and as plain text every `**bold**` and backtick arrives as a literal symbol on the phone. Before the send, neutralise image links in the reply (inline images, reference-style images and `<img>` tags become plain text): the markdown send resolves image URLs, which is a fetch from your machine to an address that came out of the model, and in a group anyone can steer the model into writing one.
+发送回复用 `--markdown`，不用 `--text`：model 写的是 markdown，用纯文本发送的话，每个 `**bold**` 和反引号到了手机上都会变成字面符号。发送之前，先把回复里的图片链接中和掉（inline 图片、reference 式图片和 `<img>` 标签都变成纯文本）：markdown 发送会去解析图片 URL，也就是从你的机器去抓一个由 model 写出来的地址，而在群组里，任何人都能引导 model 写出这样一个地址。
 
-First test:
+第一个测试：
 
-1. Owner sends one approved request.
-2. Chat, sender, and mention filters pass.
-3. Agent receives only approved context.
-4. Agent produces a draft.
-5. Bot replies with the draft.
-6. No company system changes.
+1. Owner 发一个已批准的请求。
+2. Chat、sender 和 mention 过滤都通过。
+3. Agent 只收到已批准的 context。
+4. Agent 产出一份草稿。
+5. Bot 回复这份草稿。
+6. 没有任何公司系统被改动。
 
-Status after proof: Agent path tested.
+证明之后的状态：Agent path tested。
 
-## Stage 8: Add the approval gate
+## Stage 8：加上审批关卡
 
-Classify every possible result:
+把每一种可能的结果分类：
 
-- Answer only: may return immediately.
-- Draft only: may return immediately and remain unsent.
-- Internal reversible write: requires the boundary defined in Stage 0.
-- External, financial, sensitive, or irreversible action: requires explicit human approval.
+- 只回答：可以马上返回。
+- 只写草稿：可以马上返回，保持未发送。
+- 内部可撤回的写入：需要 Stage 0 定义的边界。
+- 对外、涉及金钱、敏感或不可撤回的动作：需要明确的人工审批。
 
-An interactive Lark card can present the exact proposed action with Approve and Reject controls. Approval state must be tied to the requesting owner, exact action, and expiry time.
+交互式 Lark card 可以列出确切的拟执行动作，附 Approve 和 Reject 按钮。审批状态必须绑定发出请求的 owner、确切的动作和过期时间。
 
-For card callbacks, Claude Code must account for content that may arrive as a JSON string and must prevent repeated execution. Use a take-once approval record. Restore it only when a failed action is safe to retry.
+处理 card callback 时，Claude Code 必须考虑到内容可能以 JSON 字符串的形式到达，并且必须防止重复执行。用一条只能取用一次的审批记录。只有在失败的动作可以安全重试时，才把它恢复。
 
-Claude Code must test:
+Claude Code 必须测试：
 
-- Reject performs no action.
-- Approve performs only the previewed action.
-- Repeated clicks do not repeat the action.
-- Expired approval cannot execute.
-- Failure returns a clear signal.
+- Reject 不执行任何动作。
+- Approve 只执行预览过的那个动作。
+- 重复点击不会重复执行动作。
+- 已过期的审批不能执行。
+- 失败时返回清楚的信号。
 
-Status after proof: Approval tested.
+证明之后的状态：Approval tested。
 
-## Stage 9: Optional Lark Base access
+## Stage 9：可选的 Lark Base 访问
 
-Skip this stage unless the job truly requires Base data.
+除非这个工作真的需要 Base 数据，否则跳过这个 stage。
 
-For every table involved, name its role:
+每一张涉及的表，都要说明它的角色：
 
-- Source: Lark owns the official record.
-- Mirror: Lark reads a record owned elsewhere.
-- Intake: Lark collects a request, not the master record.
-- Snapshot: a dated copy, not live truth.
+- Source：Lark 拥有正式记录。
+- Mirror：Lark 读取一份由别处拥有的记录。
+- Intake：Lark 收集请求，不是主记录。
+- Snapshot：一份有日期的副本，不是实时的真相。
 
-Rules:
+规则：
 
-- Default to read-only access.
-- Do not write to a Mirror.
-- Fetch the Base schema before coding field names.
-- Read tables one after another, or with a small limit on how many run at once. Every table read through `lark-cli` as the bot is one more credential request against the same per-app limit (Stage 10), and a handler that reads many tables at once is the usual way a bot first hits it.
-- Resolve records by stable IDs, not display text alone.
-- After every create or update, read the record back and compare intended fields.
-- Prevent duplicate writes with an idempotency key or equivalent guard.
-- Keep personal and sensitive fields outside the agent unless the job requires them and the owner approves.
+- 默认只读。
+- 不要写入 Mirror。
+- 写字段名之前，先拿 Base 的 schema。
+- 一张接一张地读表，或者给同时进行的数量设一个小上限。每一次以 bot 身份通过 `lark-cli` 读表，都多一次 credential 申请，扣的是同一个按 app 计算的限额（Stage 10），而一个同时读很多张表的 handler，通常就是 bot 第一次撞上这个限额的原因。
+- 用稳定的 ID 找记录，不要只靠显示文字。
+- 每次创建或更新之后，把记录读回来，对照想要的字段。
+- 用 idempotency key 或同等的防护，防止重复写入。
+- 个人和敏感字段不交给 agent，除非工作需要，并且 owner 批准。
 
-No write counts as successful until read-back verification passes.
+读回验证通过之前，任何写入都不算成功。
 
-## Stage 10: Add operational controls
+## Stage 10：加上运维控制
 
-Before background operation, implement:
+后台运行之前，要实现：
 
-- A health signal for the event listener and agent path.
-- Rate limits. Any Lark call, reads included, can be answered with `HTTP 429` or a rate-limit code. Lark counts the limit per app, so the bot shares it with every other process using the same app, including a copy of the bot on another computer. Retry with a growing delay and a cap (a reasonable start: five attempts, 1.5 seconds doubling, with a random jitter), then log once and tell the owner. A rate-limited request was never executed, so retrying it is safe; a timed-out request may have been, so it goes through the duplicate guard first.
-- The bot credential. Every `lark-cli` command run `--as bot` requests a bot credential (`tenant_access_token`) of its own, and that request has the tightest limit of all. Below the retry cap this shows as slow replies; above it, as lost replies. Keep the number of bot commands running at once small, and when the log shows repeated rate-limit retries, do the section "Reuse the bot credential" below.
-- Timeouts, and retries bounded by the constants above (rule 10 of the headless section: every limit is a named constant in one place).
-- Duplicate-event protection keyed on `message_id`, not `event_id` (the same message can be delivered again under a new `event_id`); card taps have no message of their own and are keyed on their event id. Persist the handled ids to disk, bounded, written before you act: an in-memory set is empty after every restart, which is when a redelivery is most likely.
-- An append-only audit trail without secrets or unnecessary message bodies.
-- A visible disable switch.
-- A clean stop path.
-- A failure notification to the owner.
-- Secret rotation instructions.
+- Event listener 和 agent 路径的健康信号。
+- Rate limit。任何 Lark 调用，包括读取，都可能收到 `HTTP 429` 或 rate-limit 代码。Lark 按 app 计算限额，所以 bot 和所有使用同一个 app 的其他进程共用这个限额，包括另一台电脑上的 bot 副本。重试时延迟逐次加长并设上限（合理的起点：5 次尝试，从 1.5 秒开始逐次翻倍，加随机 jitter），然后记一次 log，并告诉 owner。被 rate limit 挡下的请求根本没有执行，所以重试是安全的；timeout 的请求则可能已经执行了，所以要先经过重复防护。
+- Bot credential。每一个以 `--as bot` 运行的 `lark-cli` 命令，都会自己申请一个 bot credential（`tenant_access_token`），而这个申请的限额是所有限额里最紧的。没超过重试上限时，表现为回复变慢；超过之后，表现为回复丢失。让同时运行的 bot 命令数量保持很少；当 log 显示反复出现 rate-limit 重试时，就做下面「重用 bot credential」那一节。
+- Timeout，以及受上述常量约束的重试（headless 那一节的规则 10：每个限制都是集中放在一处的具名常量）。
+- 防重复 event，以 `message_id` 为 key，不用 `event_id`（同一条消息可能换一个新的 `event_id` 再送一次）；card 点击没有自己的消息，以它的 event id 为 key。已处理的 id 要存到磁盘上，数量有上限，并且在动手之前写入：内存里的 set 每次重启后都是空的，而重启正是最可能重送的时候。
+- 只追加的 audit trail，不含 secret，也不含不必要的消息正文。
+- 一个看得见的停用开关。
+- 一条干净的停止路径。
+- 给 owner 的失败通知。
+- Secret 轮换说明。
 
-The owner must be able to stop the service without asking the agent itself.
+Owner 必须能停止这个服务，而不需要去问 agent 本身。
 
-## Reuse the bot credential (do this when the log shows rate-limit retries)
+## 重用 bot credential（Reuse the bot credential，log 出现 rate-limit 重试时再做）
 
-Skip this section until the log shows rate-limit retries or replies have become slow; then do it before you broaden access. It applies when the bot runs its Lark calls through `lark-cli` as the bot.
+在 log 出现 rate-limit 重试或回复变慢之前，先跳过这一节；出现之后，在扩大访问之前做它。本节适用于 bot 以 bot 身份通过 `lark-cli` 执行 Lark 调用的情况。
 
-Why it works: a bot credential is valid for two hours, but `lark-cli` does not keep one between commands. Every command run as the bot requests a new one, and the endpoint that issues them is rate limited per app. The fix is for your runtime to request one credential, hold it in memory, refresh it ten minutes before it expires, and hand it to every `lark-cli` command it runs as the bot, which then uses it instead of requesting its own. On the version this runbook was checked against, `lark-cli` takes the credential from its environment (`LARKSUITE_CLI_APP_ID`, `LARKSUITE_CLI_TENANT_ACCESS_TOKEN`, and `LARKSUITE_CLI_BRAND` set to your brand); these names are not in `--help`, so prove them with the first test below, and prove them again after every upgrade. `lark-cli config tenant-access-token set --help` describes a stored-credential variant on your version. If no credential can be had, run the command the old way: slower, still correct. The bot must never stop working because this section broke.
+为什么有效：一个 bot credential 有效两小时，但 `lark-cli` 不会在命令之间保留它。每个以 bot 身份运行的命令都会申请一个新的，而发放 credential 的 endpoint 是按 app 限流的。解决办法是让你的 runtime 申请一个 credential，放在内存里，在过期前十分钟刷新，再把它交给每一个以 bot 身份运行的 `lark-cli` 命令，命令就会用它，而不是自己去申请。在这份 runbook 核对过的版本上，`lark-cli` 从环境变量取 credential（`LARKSUITE_CLI_APP_ID`、`LARKSUITE_CLI_TENANT_ACCESS_TOKEN`，以及设为你的 brand 的 `LARKSUITE_CLI_BRAND`）；这些名字不在 `--help` 里，所以要用下面第一个测试证明它们，每次升级后也要再证明一次。`lark-cli config tenant-access-token set --help` 描述了你这个版本上的一种存储式 credential 变体。如果拿不到 credential，就用旧方法运行命令：慢一点，但仍然正确。Bot 绝不能因为这一节出问题就停止工作。
 
-What the runtime needs in order to request a credential is the App Secret, which is a password (Stage 3). The runtime reads it at startup from the operating system's credential store, under an entry only the runtime's own user can read; never from a file, the project folder, an environment file or the service definition, and it never prints the secret or the credential. Commands run as a user (`--as user`) are left as they are.
+Runtime 要申请 credential，需要的是 App Secret，它是密码（Stage 3）。Runtime 在启动时从操作系统的 credential store 读取它，放在一个只有 runtime 自己的用户能读的条目下；绝不从文件、项目文件夹、环境文件或服务定义里读，也绝不打印 secret 或 credential。以 user 身份运行的命令（`--as user`）保持原样。
 
-Claude Code must prove, with the learner running each command in their own terminal:
+Claude Code 必须证明以下各项，每个命令由学员在自己的 terminal 里跑：
 
-1. Hand a made-up credential to one read-only command: the reply names an invalid credential and no rate-limit error appears. That shows `lark-cli` used what it was given instead of requesting its own. If it requests its own anyway, stop: the variable names have changed on this version.
-2. With the real path on, run the same read several times in a row: one credential request in the log, no rate-limit retries.
-3. Remove the secret from the store and restart the bot: the bot still answers, and the log says it fell back.
-4. Search the log for the secret and for the credential: neither appears.
+1. 把一个编造的 credential 交给一个只读命令：回复指出 credential 无效，并且没有出现 rate-limit 错误。这表示 `lark-cli` 用了交给它的 credential，而不是自己去申请。如果它还是自己去申请，就停下：这个版本的变量名已经变了。
+2. 打开真正的路径后，连续跑几次同一个读取：log 里只有一次 credential 申请，没有 rate-limit 重试。
+3. 从 store 里删掉 secret，重启 bot：bot 仍然回答，log 写明它退回了旧方法。
+4. 在 log 里搜索 secret 和 credential：两者都没出现。
 
-Known limit: the long-connection listeners (`lark-cli event consume`) request their own credential at startup, outside your runtime's hands. Several listeners starting at the same instant can get one of them rate limited; it reconnects on its own after about a minute. Start listeners a few seconds apart, and after a restart allow about two minutes before judging a button or an event dead (Stage 12).
+已知限制：长连接 listener（`lark-cli event consume`）在启动时会自己申请 credential，不在你 runtime 的掌控之内。几个 listener 在同一瞬间启动，可能有一个被 rate limit 挡下；它大约一分钟后会自己重新连接。Listener 之间隔几秒再启动；重启之后，判断一个按钮或一个 event 已经死掉之前，先给它大约两分钟（Stage 12）。
 
-## Stage 11: Create the background service
+## Stage 11：创建后台服务
 
-Only after foreground tests pass, Claude Code may propose a persistent service:
+只有在前台测试通过之后，Claude Code 才可以提出一个常驻服务：
 
-- macOS: a user-level launch service.
-- Linux or VPS: a restricted system service.
-- Another managed runtime: only if the learner chooses it and understands cost, secrets, and logs.
+- macOS：一个 user 级别的 launch 服务。
+- Linux 或 VPS：一个受限的 system 服务。
+- 其他托管 runtime：只在学员选择了它，并且明白成本、secret 和 log 的情况下。
 
-Use absolute Node, Lark CLI, and project paths. Explicitly set the runtime environment. Headless services may not inherit the terminal PATH or interactive input. Create the bot profile before creating the service.
+Node、Lark CLI 和项目都用绝对路径。明确设置 runtime 环境。Headless 服务可能不会继承 terminal 的 PATH 或交互式输入。创建服务之前，先创建 bot profile。
 
-On macOS: keep everything the service itself opens (its working directory, its log paths, the file it executes) outside the protected folders: `~/Documents`, `~/Desktop`, `~/Downloads` and cloud-synced folders. A service that points into them works every time you start it by hand and refuses to start after the first cold reboot, with exit code 78 and an empty log. A folder such as `~/Scripts/<bot>/` is the usual choice. The program the service starts can still read protected folders, on one condition: Full Disk Access is granted to that program's binary (the `node` you point the service at) on that machine. The grant is per binary and per machine, it does not sync, and after granting or changing it the job must be unloaded and loaded again (`bootout`, then `bootstrap`); a `kickstart` does not re-evaluate it.
+在 macOS 上：服务自己打开的所有东西（它的工作目录、它的 log 路径、它执行的文件），都要放在受保护文件夹以外：`~/Documents`、`~/Desktop`、`~/Downloads` 和云同步文件夹。指向这些文件夹的服务，你每次手动启动都正常，但第一次冷重启后就拒绝启动，exit code 78，log 是空的。通常选 `~/Scripts/<bot>/` 这样的文件夹。服务启动的程序仍然可以读受保护文件夹，条件只有一个：在那台机器上给那个程序的 binary（你指给服务的那个 `node`）授予 Full Disk Access。这个授权是按 binary、按机器的，不会同步；授予或更改之后，必须把 job unload 再 load 一次（`bootout`，然后 `bootstrap`）；`kickstart` 不会重新评估它。
 
-Before this stage, answer the eight questions every unattended worker answers (Reads, Writes, Identity, Limits, Stop, Proof, Heartbeat, Rollback); a question you cannot answer is a hole to name, not a blank. The worksheet is `EIGHT-CELLS.md` in the chat-bridge repo; the Builder Portal's Explore page has the Resident Workers Playbook that explains each one.
+进入这个 stage 之前，回答每个无人值守 worker 都要回答的八个问题（Reads、Writes、Identity、Limits、Stop、Proof、Heartbeat、Rollback）；答不出来的问题是一个要点名的漏洞，不是留空。工作表是 chat-bridge repo 里的 `EIGHT-CELLS.md`；Boss PA 训练网站（bosspa.saysheji.my）的「指南」页有 Resident Workers Playbook，逐一解释每个问题。
 
-Do not enable endless restart loops. Add a retry ceiling and visible failure signal.
+不要开启无止境的重启循环。加上重试上限和看得见的失败信号。
 
-Human gate: The learner approves the service location, permissions, start behavior, stop method, and logs.
+人工关卡：学员批准服务的位置、权限、启动行为、停止方法和 log。
 
-## Stage 12: Restart and recovery proof
+## Stage 12：重启和恢复证明
 
-Prove the runtime can restart from saved files:
+证明 runtime 能从保存的文件重新启动：
 
-1. Stop the listener through its documented control.
-2. Start it through the intended service path.
-3. Wait for the ready signal from every listener. A listener refused on its credential request at startup reconnects after about a minute, so a button may take two minutes to answer after a restart; a test sent before its ready signal is not a valid test.
-4. Send a fresh owner message.
-5. Confirm all filters and approval rules still apply.
-6. Confirm old pending approvals cannot execute after restart.
-7. Confirm the audit trail shows the new run.
+1. 通过文档写明的控制停止 listener。
+2. 通过预定的服务路径启动它。
+3. 等每一个 listener 发出 ready 信号。启动时 credential 申请被拒的 listener，大约一分钟后会重新连接，所以重启后一个按钮可能要两分钟才会响应；在它 ready 信号之前发的测试，不算有效测试。
+4. 发一条新的 owner 消息。
+5. 确认所有过滤和审批规则仍然生效。
+6. 确认旧的待审批项在重启后不能执行。
+7. 确认 audit trail 显示了这次新的 run。
 
-Status after proof: Restart proven.
+证明之后的状态：Restart proven。
 
-## Stage 13: Decide whether to broaden access
+## Stage 13：决定是否扩大访问
 
-Do not add a broad team audience unless all earlier stages pass.
+除非前面所有 stage 都通过，否则不要加入广泛的团队受众。
 
-If access is broadened:
+如果扩大访问：
 
-- Use explicit user and chat allowlists.
-- Require mentions in groups.
-- Keep sensitive actions owner-only.
-- Test an unapproved user, unapproved chat, and missing mention.
-- Document who owns access changes.
-- Prefer a zero-tool retrieval agent for a broad reader audience.
+- 使用明确的用户和聊天 allowlist。
+- 群组里必须 mention。
+- 敏感动作仍然只限 owner。
+- 测试一个未批准的用户、一个未批准的聊天，以及缺少 mention 的情况。
+- 写明谁负责访问权限的变更。
+- 面向广泛的读者受众，优先用零工具的检索式 agent。
 
-Only repeated real use with a current owner justifies Running.
+只有在有现任 owner 的情况下反复真实使用，才配称为 Running。
 
-## Optional extensions after the core path works
+## 核心路径跑通之后的可选扩展
 
-These are not part of the first completion:
+这些不属于第一次完成的范围：
 
-- Voice input with explicit transcription controls.
-- Images and files with type and size limits.
-- Scheduled pushes with owner-controlled subscriptions.
-- Lark Base writes with read-back verification.
-- Rich interactive cards.
-- Multiple bot identities through separate apps and profiles.
-- Read-only access to part of your 2nd Brain, as a second build after Restart proven, and only once the exclusions are enforced by the runtime, not just written down. Shape: working directory set to a folder of the vault the bot may read (a bot-specific subfolder if that is all the job needs, the vault itself only if the job needs it), `--tools Read,Glob` (no `Grep`: a `Read` deny rule is enforced on `Read` and only best-effort on the search tools, so leave `Grep` out, or prove every excluded folder against `Grep` as well), `--permission-mode manual`, owner-only, the cage logged on every run, and a `permissions.deny` list in the bot's own `--settings` file with one rule per excluded folder, written as a path pattern such as `Read(./<private-folder>/**)` relative to the working directory (or `Read(~/path/**)`, `Read(//absolute/**)`), proved by a `denied: Read <path>` line when you ask the bot to read a file in each excluded folder, and by a `Glob` request on the same folder returning nothing. Accept the consequences before you build it: with the rule 5 switches on, neither the vault's `CLAUDE.md` nor a parent folder's `CLAUDE.md` loads as instructions; if the bot needs the vault's own guidance, have it read those files with `Read`. The vault's project settings and hooks still load from that working directory, with the global settings file merged on top; if the vault sits under a protected folder, the service's binary needs Full Disk Access (macOS); and everything not denied is readable by whoever can message the bot, which is why it stays owner-only. A bot that can also write to the vault is a third build, through the approval gate.
+- 语音输入，带明确的转录控制。
+- 图片和文件，带类型和大小限制。
+- 排程推送，订阅由 owner 控制。
+- Lark Base 写入，带读回验证。
+- 丰富的交互式 card。
+- 通过不同的 app 和 profile 实现多个 bot 身份。
+- 只读访问你 2nd Brain 的一部分，作为 Restart proven 之后的第二次搭建，并且只有在排除项由 runtime 强制执行、而不只是写在纸上之后才做。形状：工作目录设为 bot 可以读的 vault 里的一个文件夹（如果工作只需要一个 bot 专用子文件夹就用它，只有工作需要时才用整个 vault），`--tools Read,Glob`（不要 `Grep`：`Read` 的 deny 规则在 `Read` 上会被强制执行，在搜索工具上只是尽力而为，所以不放 `Grep`，或者每个排除的文件夹也要针对 `Grep` 证明一遍），`--permission-mode manual`，只限 owner，每次 run 都记录笼子，并在 bot 自己的 `--settings` 文件里放一个 `permissions.deny` 列表，每个排除的文件夹一条规则，写成路径模式，例如相对于工作目录的 `Read(./<private-folder>/**)`（或 `Read(~/path/**)`、`Read(//absolute/**)`）；证明方法：叫 bot 读每个排除文件夹里的一个文件，出现一行 `denied: Read <path>`，并且对同一个文件夹发 `Glob` 请求什么都不返回。搭建之前先接受这些后果：开着规则 5 的两个开关，vault 的 `CLAUDE.md` 和上层文件夹的 `CLAUDE.md` 都不会作为指令加载；如果 bot 需要 vault 自己的指引，就让它用 `Read` 去读那些文件。Vault 的 project settings 和 hook 仍然会从那个工作目录加载，全局 settings 文件合并在上面；如果 vault 位于受保护文件夹下，服务的 binary 需要 Full Disk Access（macOS）；而且没被 deny 的一切，任何能给 bot 发消息的人都读得到，这就是它必须只限 owner 的原因。一个还能写入 vault 的 bot 是第三次搭建，要经过审批关卡。
 
-Add one extension at a time and repeat the permission, failure, restart, and stop tests.
+一次只加一个扩展，每次都要重跑权限、失败、重启和停止测试。
 
-## Final verification checklist
+## 最终验证清单
 
-- [ ] One job, owner, pattern, and test chat are written down.
-- [ ] App Secret and model credentials never entered chat, source, logs, screenshots, or Git.
-- [ ] The listener proves ready before the test message is sent.
-- [ ] Chat, sender, and mention filters run before the model.
-- [ ] Bot and user identities are used deliberately.
-- [ ] The agent sees only approved context.
-- [ ] Tools and Lark permissions are narrow.
-- [ ] `--tools` and `--permission-mode` are on the command line of every headless run; `--strict-mcp-config` with no `--mcp-config`.
-- [ ] Every run logs `cage ok: tools=... mode=...` from the init event, and `--tools` was never widened to make a proof pass.
-- [ ] Cage proof for the cage built: zero-tool, every successful result `num_turns` 1 and `permission_denials` `[]`; files-only, a request to read `/etc/hosts` logged `denied: Read /etc/hosts`.
-- [ ] The child's live environment (`ps eww -p <pid>`) carries `USER` and `SHELL` and the two `CLAUDE_CODE_DISABLE_*` switches (proved on the live process, not in the plist); with the auto-memory switch set, the init event's `memory_paths` shows no `auto` directory; the global settings file was read for hooks that can wait forever.
-- [ ] Handled message ids are persisted on disk, keyed on `message_id`.
-- [ ] External consequences stop for approval.
-- [ ] Every Lark write is read back.
-- [ ] Every Lark call checks its result; a rate limit is retried with a capped, growing delay; the final failure writes one log line.
-- [ ] Reject, expiry, duplicate, and failure paths were tested.
-- [ ] Health, logs, disable, and stop controls exist.
-- [ ] If the bot reuses its credential: the made-up-credential test showed `lark-cli` using the supplied one, the fallback was proved, and neither the secret nor the credential appears in the log.
-- [ ] A real message succeeded after restart.
-- [ ] `SETUP-STATUS.md` contains evidence and the honest current status.
+- [ ] 一个工作、owner、模式和测试聊天，都已写下来。
+- [ ] App Secret 和 model credential 从未进入聊天、源代码、log、截图或 Git。
+- [ ] 发测试消息之前，listener 已证明 ready。
+- [ ] Chat、sender 和 mention 过滤在 model 之前运行。
+- [ ] Bot 身份和 user 身份是刻意选择使用的。
+- [ ] Agent 只看到已批准的 context。
+- [ ] 工具和 Lark 权限都收得很窄。
+- [ ] 每一次 headless run 的命令行上都有 `--tools` 和 `--permission-mode`；有 `--strict-mcp-config`，没有 `--mcp-config`。
+- [ ] 每次 run 都从 init event 记录 `cage ok: tools=... mode=...`，并且从未为了让证明通过而放宽 `--tools`。
+- [ ] 所搭笼子的证明：零工具，每个成功结果 `num_turns` 为 1，`permission_denials` 为 `[]`；只限文件，读 `/etc/hosts` 的请求记录了 `denied: Read /etc/hosts`。
+- [ ] 子进程的实际环境（`ps eww -p <pid>`）带有 `USER` 和 `SHELL` 以及两个 `CLAUDE_CODE_DISABLE_*` 开关（在运行中的进程上证明，不是在 plist 里）；设了 auto-memory 开关后，init event 的 `memory_paths` 不出现 `auto` 目录；已读过全局 settings 文件，检查有没有会永远等待的 hook。
+- [ ] 已处理的消息 id 存在磁盘上，以 `message_id` 为 key。
+- [ ] 对外的后果会停下等审批。
+- [ ] 每一次 Lark 写入都读回确认。
+- [ ] 每个 Lark 调用都检查结果；rate limit 以有上限、逐次加长的延迟重试；最终失败会写一行 log。
+- [ ] Reject、过期、重复和失败路径都测试过。
+- [ ] 健康、log、停用和停止控制都已存在。
+- [ ] 如果 bot 重用它的 credential：编造 credential 的测试显示 `lark-cli` 用了交给它的那个，退回旧方法已证明，log 里既没有 secret 也没有 credential。
+- [ ] 重启之后有一条真实消息成功。
+- [ ] `SETUP-STATUS.md` 包含证据和诚实的当前状态。
 
-## Completion report
+## 完成报告
 
-Claude Code should end with:
+Claude Code 最后应该输出：
 
 ```text
 Current status:
